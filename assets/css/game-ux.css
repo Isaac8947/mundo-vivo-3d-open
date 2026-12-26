@@ -1,0 +1,1489 @@
+/* ============================================================
+ * Mundo Vivo 3D · UX calma (capa final, se carga tras game.css)
+ * ------------------------------------------------------------
+ * Decisiones de diseño de esta capa (2026-12-20):
+ *
+ * 1. PALETA «AURORA CALMA». Noche de mar profundo, menta, cielo
+ *    suave, arena para la fe y lavanda para la Esencia. Nada de
+ *    neón ni brillos compitiendo: el planeta es el color, la
+ *    interfaz acompaña en voz baja.
+ * 2. MÓVIL VERTICAL DE VERDAD. Se retira el giro forzado a
+ *    horizontal: en vertical el juego se juega en vertical, con
+ *    el planeta ocupando el centro, una sola fila arriba
+ *    (marca · fe · esencia · sistema · opciones · nuevo) y el
+ *    dock al alcance del pulgar (descripción y tiempo, poderes
+ *    en rejilla 5×2, categorías como barra inferior).
+ * 3. PROPORCIÓN ÚNICA. Botones de 44 px, iconos de 20 px,
+ *    radios de 14–16 px y espaciado en escala de 4 en todas
+ *    las pantallas. Lo seleccionado se tiñe de menta; el ámbar
+ *    arena es solo fe y objetivo; la lavanda, solo Esencia.
+ * 4. PANTALLA DESPEJADA. Arriba solo vive lo que se mira cada
+ *    minuto; población, ciudades y clima viven en el panel.
+ *    Un mensaje a la vez, pequeño y junto al borde inferior.
+ *
+ * La tienda, el pase y los encargos (mv-18) se estilan aquí.
+ * Mapa del código: README-arquitectura.md (raíz, no servido)
+ * ============================================================ */
+
+/* ---------- 1 · Paleta aurora calma ---------- */
+:root{
+  --bg:#06141b; --bg2:#0a1f28;
+  --surface:rgba(13,32,40,.88); --surface-2:rgba(20,44,54,.94);
+  --surface-solid:#0d222c; --surface-soft:rgba(234,246,240,.05);
+  --surface-hover:rgba(234,246,240,.09);
+  --text:#eef6f1; --muted:#a9c2b8; --faint:#7d9a90;
+  --line:rgba(150,199,182,.20); --line-strong:rgba(150,199,182,.38);
+  --accent:#7fb8d8; --accent-deep:#4a86ad;
+  --teal:#7fd8be; --teal-deep:#2e9d84; --teal-ink:#06382c;
+  --teal-soft:rgba(127,216,190,.12); --teal-line:rgba(127,216,190,.42);
+  --amber:#e6c584; --amber-soft:rgba(230,197,132,.12); --amber-line:rgba(230,197,132,.45);
+  --violet:#c9b8ec; --violet-soft:rgba(201,184,236,.13); --violet-line:rgba(201,184,236,.45);
+  --bad:#e88a7a; --good:#8fd8a8;
+  --radius:16px; --radius-s:12px; --r-btn:14px; --r-card:16px; --r-sheet:24px;
+  --shadow:0 14px 36px rgba(2,10,14,.45);
+  --shadow-btn:0 8px 22px rgba(46,157,132,.28);
+  --glass:blur(14px) saturate(1.12);
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+/* Temas cosméticos de la tienda: misma calma, otro cielo */
+html[data-mv-theme="oceano"]{
+  --bg:#050f1e; --bg2:#081a30;
+  --surface:rgba(11,28,48,.88); --surface-2:rgba(17,40,66,.94);
+  --surface-solid:#0a1c31; --teal:#7fcbe8; --teal-deep:#2e7fa8; --teal-ink:#04283c;
+  --teal-soft:rgba(127,203,232,.12); --teal-line:rgba(127,203,232,.42);
+  --line:rgba(140,190,225,.20); --line-strong:rgba(140,190,225,.38);
+}
+html[data-mv-theme="amanecer"]{
+  --bg:#171019; --bg2:#241627;
+  --surface:rgba(40,27,44,.88); --surface-2:rgba(54,37,58,.94);
+  --surface-solid:#281b2e; --teal:#f0c297; --teal-deep:#c47e52; --teal-ink:#3c1e08;
+  --teal-soft:rgba(240,194,151,.13); --teal-line:rgba(240,194,151,.45);
+  --line:rgba(225,185,200,.20); --line-strong:rgba(225,185,200,.38);
+  --muted:#cdb4bd; --faint:#a58b95;
+}
+body{
+  background:
+    radial-gradient(900px 520px at 12% -8%,rgba(127,216,190,.10),transparent 62%),
+    radial-gradient(900px 560px at 96% -4%,rgba(127,184,216,.12),transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline-color:var(--teal)}
+::selection{background:rgba(127,216,190,.35)}
+.stage{background:radial-gradient(ellipse at 50% 42%,#12303c 0%,#081c26 55%,#030d13 100%)}
+body.system-mode .stage{background:radial-gradient(ellipse at 50% 45%,#0d2436 0%,#06141f 55%,#020a10 100%)}
+.brand-mark{background:linear-gradient(145deg,#2e7fa8,#2e9d84);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(6,40,50,.4)}
+.brand h1 .vivo{color:var(--teal)}
+.brand h1 .d3{color:var(--amber)}
+
+/* ---------- 2 · Barra superior despejada ---------- */
+.topbar{border-bottom-color:var(--line)}
+.chip{border-radius:999px;border-color:transparent;background:var(--surface-soft)}
+.chip.faith{border-color:var(--amber-line);background:var(--amber-soft)}
+.chip.faith svg{color:var(--amber)}
+.faith-fill{background:linear-gradient(90deg,var(--teal),var(--amber))}
+.speed-group{border-radius:999px;border-color:transparent;background:var(--surface-soft)}
+.speed-group button{border-radius:999px}
+.speed-group button[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink);box-shadow:none}
+.icon-btn,.new-btn{border-radius:999px;border-color:transparent;background:var(--surface-soft)}
+.icon-btn:hover,.new-btn:hover{border-color:var(--teal-line);background:var(--surface-hover)}
+.new-btn svg{color:var(--muted)}
+#guideBtn svg,#reportsBtn svg{color:var(--teal)}
+
+/* Cartera de Esencia: píldora lavanda, siempre junto a la fe */
+.mv-wallet{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;align-self:center;
+  min-height:44px;padding:0 8px 0 13px;border-radius:999px;
+  border:1px solid var(--violet-line);background:var(--violet-soft);
+  font-weight:800;font-size:.95rem;color:var(--text);position:relative;
+  transition:background .15s ease,border-color .15s ease;
+}
+.mv-wallet:hover{background:rgba(201,184,236,.22);border-color:var(--violet)}
+.mv-wallet svg{width:17px;height:17px;color:var(--violet)}
+.mv-wallet .mv-wallet-plus{
+  display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  background:var(--violet);color:#2c1e4d;font-size:1.05rem;line-height:1;font-weight:900;
+}
+.mv-wallet .mv-dot,#panelBtn .mv-dot{
+  position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;
+  background:var(--amber);border:2px solid var(--bg2);display:none;
+}
+.mv-wallet.has-reward .mv-dot,#panelBtn.has-reward .mv-dot{display:block}
+#panelBtn{position:relative}
+
+/* ---------- 3 · Sobre el planeta: poco y en los bordes ---------- */
+.badge{background:rgba(8,24,32,.72);border-color:transparent;color:#cfe4da;font-weight:650}
+.badge strong{color:var(--amber)}
+.zoom-ctl{background:rgba(8,24,32,.78);border-color:transparent;border-radius:16px}
+.zoom-ctl button+button{border-top-color:rgba(150,199,182,.14)}
+.zoom-ctl button:hover{background:var(--teal-soft)}
+.zoom-ctl button[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
+.hint-chip{
+  background:rgba(10,28,36,.92);border-color:var(--amber-line);color:#f3e7cd;
+  box-shadow:0 10px 28px rgba(2,10,14,.4);
+}
+.hint-chip.compact{background:rgba(10,28,36,.9)}
+.hint-chip .hint-action{background:var(--amber);color:#4a3408}
+.hint-chip .hint-close{color:var(--amber)}
+.toast{background:rgba(10,28,36,.94);border-color:var(--line-strong);box-shadow:0 10px 28px rgba(2,10,14,.4)}
+.toast[data-priority="respuesta"]{border-color:var(--amber-line);color:#f3e7cd}
+.toast[data-priority="importante"]{border-color:var(--teal-line)}
+.toast[data-priority="alerta"]{border-color:rgba(232,138,122,.8);background:rgba(40,18,16,.95);color:#f6ddd6}
+.inspector{background:rgba(8,24,32,.9);border-color:transparent;color:#d7e8de}
+.minimap-wrap #minimap{border-color:rgba(150,199,182,.4)}
+.first-locator{background:rgba(8,24,32,.92)}
+.coach-glow{animation-name:coachGlowCalm}
+@keyframes coachGlowCalm{
+  0%,100%{box-shadow:0 0 0 2px rgba(230,197,132,.9)}
+  50%{box-shadow:0 0 0 3px rgba(230,197,132,.45)}
+}
+
+/* ---------- 4 · Dock: categorías abajo, poderes en rejilla ---------- */
+.dock{border-top-color:var(--line)}
+.tool-btn{border-color:transparent;background:var(--surface-soft);border-radius:16px}
+.tool-btn:hover{border-color:var(--teal-line);transform:none;background:var(--surface-hover)}
+.tool-btn[aria-pressed="true"]{
+  background:var(--teal);border-color:var(--teal);color:var(--teal-ink);
+  box-shadow:0 6px 18px rgba(46,157,132,.3);transform:none;
+}
+.tool-btn[aria-pressed="true"] .t-cost{color:rgba(6,56,44,.75)}
+.tool-btn.cant-afford .t-cost{color:var(--bad)}
+.cat-row{background:var(--surface-soft);border:1px solid transparent;border-radius:18px;padding:4px}
+.cat-btn{border:0;border-radius:14px;color:var(--muted)}
+.cat-btn:hover{color:var(--text);border-color:transparent}
+.cat-btn[aria-pressed="true"]{background:var(--teal-soft);color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal-line)}
+.cat-btn.explore{color:var(--teal)}
+.cat-btn.explore[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink);box-shadow:none}
+.brush-toggle{border-radius:999px;border-color:transparent;background:var(--surface-soft)}
+.brush-toggle svg{color:var(--amber)}
+input[type="range"]::-webkit-slider-thumb{background:var(--teal);border-color:#0a2a22}
+input[type="range"]::-moz-range-thumb{background:var(--teal);border-color:#0a2a22}
+
+/* ---------- 5 · Panel, diálogos e inicio ---------- */
+.panel-tab[aria-selected="true"]::after{background:var(--teal)}
+.play-btn{
+  background:linear-gradient(180deg,#93e2c9,var(--teal-deep));color:var(--teal-ink);
+  box-shadow:var(--shadow-btn),inset 0 1px 0 rgba(255,255,255,.5);border-radius:16px;
+}
+.play-btn:hover{transform:none;filter:brightness(1.05)}
+.overlay .start-card{background:rgba(10,28,36,.86);border-color:var(--line)}
+.overlay .kicker{color:var(--teal)}
+.world-grid button[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal)}
+.world-grid button[aria-pressed="true"] .w-trait{color:#c9ecdd}
+.ghost-btn{border-color:transparent;background:var(--surface-soft);border-radius:14px}
+.ghost-btn:hover{border-color:var(--teal-line)}
+/* Utilidades del inicio: rejilla 3×2 que usa todo el ancho,
+   sin botones a fila completa desperdiciando espacio */
+.overlay-utilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.overlay-utilities .ghost-btn{
+  min-width:0;white-space:normal;text-align:center;line-height:1.15;
+  justify-content:center;padding:6px 8px;
+}
+.overlay-utilities .ghost-btn span{overflow:visible;text-overflow:clip}
+.overlay-utilities #overlayShopBtn{color:var(--violet)}
+.overlay-utilities #overlayShopBtn svg{color:var(--violet)}
+/* Ningún botón de fila se corta por su ancho mínimo de contenido */
+.seg button,.ch-nav button,.sys-views button,.fate-actions button,
+.side-actions button,.mv-tabs button{min-width:0}
+.sys-card{background:rgba(10,28,36,.9);border-color:var(--line)}
+.sys-btn{border-color:transparent;background:var(--surface-soft)}
+.sys-btn.primary{background:linear-gradient(180deg,#93e2c9,var(--teal-deep));color:var(--teal-ink)}
+.sys-btn.amber{background:var(--amber-soft);border-color:var(--amber-line);color:#f3e7cd}
+.sys-views button[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
+.sys-label{background:rgba(8,24,32,.7);border-color:rgba(150,199,182,.3);color:#d7e8de}
+.sys-label.sel{border-color:var(--amber);color:#f3e7cd;background:rgba(46,36,12,.85)}
+.sys-banner{background:rgba(36,28,10,.92);border-color:var(--amber-line);color:#f3e7cd}
+.territory-card{background:rgba(9,26,34,.95);border-color:var(--line)}
+
+/* ---------- 6 · Tienda del Umbral (mv-18) ---------- */
+.mv-shop-card{width:min(680px,100%)}
+.mv-shop-head{display:flex;align-items:flex-start;gap:12px}
+.mv-shop-head h2{margin:0;font-family:"Baloo 2",system-ui,sans-serif;font-size:1.35rem;line-height:1.1}
+.mv-shop-head p{margin:4px 0 0;color:var(--muted);font-size:.9rem;line-height:1.45}
+.mv-balances{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.mv-balance{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;
+  background:var(--surface-soft);font-weight:800;font-size:.92rem;
+}
+.mv-balance svg{width:16px;height:16px}
+.mv-balance.fe{color:var(--amber)} .mv-balance.esencia{color:var(--violet)}
+.mv-balance small{color:var(--muted);font-weight:650}
+.mv-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 16px;
+  background:var(--surface-soft);border-radius:16px;padding:4px}
+.mv-tabs button{
+  border:0;background:transparent;color:var(--muted);font-weight:800;font-size:.88rem;
+  min-height:44px;border-radius:12px;padding:6px 4px;position:relative;
+}
+.mv-tabs button[aria-selected="true"]{background:var(--teal-soft);color:var(--teal);
+  box-shadow:inset 0 0 0 1px var(--teal-line)}
+.mv-tabs .mv-dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;
+  background:var(--amber);display:none}
+.mv-tabs button.has-reward .mv-dot{display:block}
+.mv-section-title{margin:18px 0 8px;font-size:.98rem;font-family:"Baloo 2",system-ui,sans-serif}
+.mv-section-title:first-child{margin-top:0}
+.mv-note{color:var(--muted);font-size:.87rem;line-height:1.55;margin:8px 0 0}
+.mv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.mv-item{
+  border:1px solid var(--line);background:var(--surface-soft);border-radius:16px;
+  padding:13px 13px 11px;display:flex;flex-direction:column;gap:5px;min-height:132px;
+}
+.mv-item .mv-swatch{width:34px;height:34px;border-radius:50%;flex:0 0 auto;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.mv-item h4{margin:2px 0 0;font-size:.95rem;line-height:1.2}
+.mv-item p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.4;flex:1}
+.mv-buy{
+  margin-top:6px;border:0;border-radius:999px;min-height:42px;padding:8px 12px;
+  background:var(--violet);color:#2c1e4d;font-weight:900;font-size:.88rem;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.mv-buy svg{width:15px;height:15px}
+.mv-buy:disabled{opacity:.42;cursor:not-allowed}
+.mv-buy.equipped{background:var(--teal);color:var(--teal-ink)}
+.mv-buy.ghost{background:var(--surface-hover);color:var(--text)}
+.mv-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.mv-pack{
+  border:1px dashed var(--violet-line);background:var(--violet-soft);border-radius:16px;
+  padding:14px 13px 11px;display:flex;flex-direction:column;gap:4px;min-height:132px;
+}
+.mv-pack .mv-pack-amount{font-family:"Baloo 2",system-ui,sans-serif;font-size:1.3rem;color:var(--violet)}
+.mv-pack p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.4;flex:1}
+.mv-pack .mv-price{font-weight:900;font-size:1rem}
+.mv-quest{
+  display:flex;align-items:center;gap:12px;padding:12px 4px;
+  border-top:1px solid var(--line);
+}
+.mv-quest:first-of-type{border-top:0}
+.mv-quest-main{flex:1;min-width:0}
+.mv-quest-main h4{margin:0;font-size:.95rem}
+.mv-quest-main p{margin:2px 0 0;color:var(--muted);font-size:.82rem;line-height:1.4}
+.mv-progress{height:7px;border-radius:99px;background:rgba(234,246,240,.12);margin-top:8px;overflow:hidden}
+.mv-progress i{display:block;height:100%;border-radius:99px;background:var(--teal);transition:width .4s ease}
+.mv-claim{
+  flex:0 0 auto;border:0;border-radius:999px;min-height:44px;padding:8px 16px;
+  background:var(--amber);color:#4a3408;font-weight:900;font-size:.88rem;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.mv-claim svg{width:15px;height:15px}
+.mv-claim:disabled{background:var(--surface-hover);color:var(--faint);cursor:not-allowed}
+.mv-claim.done{background:var(--teal-soft);color:var(--teal)}
+.mv-pass-hero{
+  border:1px solid var(--violet-line);background:var(--violet-soft);border-radius:18px;
+  padding:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+}
+.mv-pass-hero h3{margin:0;font-family:"Baloo 2",system-ui,sans-serif;font-size:1.15rem}
+.mv-pass-hero p{margin:3px 0 0;color:var(--muted);font-size:.86rem;line-height:1.45;max-width:44ch}
+.mv-pass-hero .mv-buy{margin-left:auto;min-height:48px;padding:10px 18px}
+.mv-tier{
+  display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;
+  padding:11px 4px;border-top:1px solid var(--line);
+}
+.mv-tier-no{
+  width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface-soft);font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;
+}
+.mv-tier.unlocked .mv-tier-no{background:var(--teal-soft);color:var(--teal)}
+.mv-tier h4{margin:0;font-size:.92rem}
+.mv-tier p{margin:2px 0 0;color:var(--muted);font-size:.8rem;line-height:1.4}
+.mv-tier .mv-claim{min-height:40px;padding:7px 13px;font-size:.82rem}
+.mv-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.mv-flow-card{border:1px solid var(--line);border-radius:16px;padding:13px;background:var(--surface-soft)}
+.mv-flow-card h4{margin:0 0 4px;font-size:.95rem;display:flex;align-items:center;gap:7px}
+.mv-flow-card h4 svg{width:17px;height:17px;flex:0 0 auto}
+.mv-flow-card .mv-flow-amount{font-family:"Baloo 2",system-ui,sans-serif;font-size:1.15rem}
+.mv-flow-card p{margin:4px 0 0;color:var(--muted);font-size:.8rem;line-height:1.45}
+.mv-principles{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.mv-principles li{
+  display:flex;gap:10px;align-items:flex-start;color:var(--muted);
+  font-size:.88rem;line-height:1.5;
+}
+.mv-principles li svg{width:18px;height:18px;flex:0 0 auto;color:var(--teal);margin-top:2px}
+
+/* ============================================================
+ * 7 · MÓVIL VERTICAL: espacios aprovechados, ningún botón cortado
+ * ------------------------------------------------------------
+ * Una fila arriba, el planeta en el centro, el pulgar manda
+ * abajo. Reglas de esta sección:
+ *  - Todo el ancho útil se reparte: nada de marcas redundantes
+ *    ni huecos muertos entre controles.
+ *  - Ninguna etiqueta se trunca: si un nombre necesita dos
+ *    líneas, el botón crece; si una fila no cabe, se parte.
+ *  - El dock es compacto para que el planeta respire.
+ * ============================================================ */
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  :root{--safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .shell{
+    position:static;width:100dvw;height:100dvh;height:100svh;
+    transform:none;transform-origin:initial;
+  }
+  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "stage" "dock"}
+
+  /* Arriba: fe · esencia · sistema · opciones, a todo el ancho.
+     La marca se retira: el nombre ya lo muestra la carcasa y
+     esos 44 px son los que le faltaban a la fe. */
+  .topbar{
+    flex-wrap:nowrap;gap:6px;height:auto;min-height:54px;
+    padding:calc(5px + env(safe-area-inset-top,0px))
+      max(8px,env(safe-area-inset-right,0px)) 5px
+      max(8px,env(safe-area-inset-left,0px));
+  }
+  .brand{display:none}
+  .top-stats{order:0;flex:1 1 auto;flex-basis:auto;min-width:0;justify-content:flex-start;gap:6px;overflow:visible}
+  .top-stats .chip:not(.faith){display:none}
+  .chip.faith{flex:1 1 auto;min-width:0;min-height:44px;padding:4px 12px}
+  .chip .c-label{display:none}
+  .chip.faith svg{width:17px;height:17px}
+  .chip .c-value{font-size:.95rem;overflow:visible;text-overflow:clip}
+  .faith-max-wrap{display:none}
+  .mv-wallet{flex:0 0 auto;min-height:44px;padding:0 6px 0 11px;font-size:.92rem}
+  .mv-wallet .mv-wallet-plus{width:24px;height:24px}
+  .top-actions{gap:5px;margin-left:0;flex:0 0 auto}
+  #guideBtn,#reportsBtn,.hide-mobile{display:none!important}
+  .icon-btn,.new-btn{width:40px;min-width:40px;height:40px;min-height:40px;border-radius:999px;padding:0}
+  .new-btn .new-label{display:none}
+
+  /* El planeta, protagonista y sin riel que lo empuje */
+  .stage-wrap{margin-left:0}
+  .stage-badges{display:none}
+  .badge{font-size:.7rem;padding:4px 9px}
+  .zoom-ctl{top:8px;right:max(8px,env(safe-area-inset-right,0px));border-radius:14px}
+  .zoom-ctl button{width:38px;height:38px}
+
+  /* Objetivo: el texto manda a todo el ancho y la acción baja
+     a su propia fila; nada de «Pinta arrastrando sobre tierra
+     verd…» partido por el botón. */
+  .hint-chip{
+    top:8px;left:8px;right:54px;width:auto;max-width:none;
+    flex-wrap:wrap;row-gap:7px;column-gap:8px;
+    transform:translateY(-6px);border-radius:16px;padding:9px 10px 9px 13px;
+  }
+  .stage .hint-chip,.stage .hint-chip.show,.stage .hint-chip.compact,
+  body.toast-on .stage .hint-chip.show:not(.alert){transform:none}
+  .hint-main{flex:1 1 100%;min-width:0}
+  .hint-eyebrow{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:.1em}
+  .hint-chip #hintText{font-size:.9rem;line-height:1.32}
+  .hint-chip .hint-action{flex:1 1 auto;min-height:38px;padding:7px 16px}
+  .hint-chip .hint-close{width:34px;height:34px}
+  .hint-chip.compact{max-width:none;padding:7px 8px 7px 12px;row-gap:5px}
+  .hint-chip.compact #hintText{font-size:.85rem}
+  .hint-chip.compact .hint-action{min-height:34px;padding:6px 13px}
+  .toast{
+    top:auto;bottom:64px;left:50%;max-width:calc(100% - 16px);
+    padding:9px 14px;font-size:.85rem;border-radius:16px;
+  }
+  .inspector{
+    display:block;left:8px;right:8px;bottom:60px;width:auto;
+    max-width:none;font-size:.82rem;padding:10px 38px 10px 13px;border-radius:16px;
+  }
+  body.inspector-on .inspector{max-width:none;bottom:60px}
+  .minimap-wrap{right:max(8px,env(safe-area-inset-right,0px));bottom:8px}
+  #minimap{width:92px;height:46px;border-radius:12px}
+  .minimap-label{display:none}
+  .first-locator{
+    left:max(8px,env(safe-area-inset-left,0px));right:auto;bottom:8px;
+    min-height:44px;padding:5px 12px 5px 9px;border-radius:999px;max-width:58vw;
+  }
+  .first-locator small{display:none}
+  .first-locator strong{font-size:.86rem;white-space:nowrap}
+  body.system-mode .first-locator{bottom:calc(8px + var(--safe-b));right:auto}
+  .territory-card{
+    left:8px;right:8px;top:auto;width:auto;bottom:8px;
+    max-height:min(58dvh,540px);border-radius:18px;
+  }
+  .benchmark-pill{top:8px;max-width:calc(100% - 16px);font-size:.78rem}
+
+  /* Dock del pulgar: descripción legible en dos líneas,
+     pincel y tiempo en una fila sin hueco muerto, poderes en
+     rejilla 5×N que crece si un nombre lo necesita y
+     categorías como barra inferior a todo el ancho. */
+  .dock{
+    position:relative;
+    padding:7px max(8px,env(safe-area-inset-right,0px))
+      calc(7px + var(--safe-b)) max(8px,env(safe-area-inset-left,0px));
+  }
+  .dock-inner{max-width:none;flex-direction:column;gap:6px}
+  .tool-head{display:flex;align-items:center;gap:6px 8px;min-height:0;flex:0 0 auto;flex-wrap:wrap}
+  .tool-desc{
+    display:-webkit-box;flex:1 1 100%;order:-1;min-width:0;
+    font-size:.8rem;line-height:1.3;white-space:normal;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .tool-desc em{display:none}
+  .tool-head .speed-group{height:38px;flex:1 1 auto;margin-left:0;padding:2px}
+  .tool-head .speed-group button{flex:1 1 0;width:auto;min-width:0;height:32px;padding:0;font-size:.85rem}
+  .brush-toggle{
+    display:inline-flex;flex-direction:row;align-items:center;gap:6px;
+    width:auto;flex:1 1 auto;justify-content:center;min-height:38px;padding:0 12px;border-radius:999px;font-size:.82rem;
+  }
+  .brush-toggle[hidden]{display:none!important}
+  .brush-row{
+    position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:40;
+    width:auto;display:none;justify-content:space-between;gap:16px;
+    padding:14px 16px;border:1px solid var(--line-strong);border-radius:16px;
+    background:var(--surface-solid);box-shadow:var(--shadow);
+  }
+  .brush-row.open{display:flex}
+  .brush-row[hidden]{display:none!important}
+  .tools{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:5px;min-height:0;flex:none;justify-content:stretch;align-items:stretch;
+  }
+  .tools:has(.explore-action){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tool-btn{
+    flex:none;width:auto;max-width:none;height:auto;min-height:52px;
+    padding:5px 2px 4px;border-radius:14px;justify-content:center;gap:0;
+    overflow:visible;animation:none;
+  }
+  .tools .tool-btn:nth-child(n){animation-delay:0s}
+  .tool-btn svg{width:17px;height:17px}
+  .tool-btn .t-name{
+    font-size:clamp(.62rem,2.9vw,.69rem);line-height:1.1;
+    max-width:100%;overflow-wrap:break-word;
+  }
+  .tool-btn .t-cost{font-size:.6rem;line-height:1.15;max-width:100%}
+  .tool-btn .t-lock{top:4px;right:4px;padding:3px}
+  .tool-btn .t-lock svg{width:10px;height:10px}
+  .cat-row{
+    position:static;width:auto;flex-direction:row;gap:2px;
+    padding:3px;border:0;border-radius:16px;background:var(--surface-soft);
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .cat-btn{
+    position:relative;flex:1 1 0;min-width:0;height:48px;min-height:48px;
+    flex-direction:column;gap:2px;padding:4px 0;border-radius:13px;
+    font-size:clamp(.54rem,2.55vw,.66rem);letter-spacing:-.02em;
+    line-height:1.08;justify-content:center;overflow:visible;
+  }
+  .cat-btn svg{width:18px;height:18px}
+  .cat-btn kbd{display:none}
+  .cat-btn>span:not(.cat-count):not(.cat-lock){
+    max-width:100%;white-space:nowrap;overflow:visible;text-overflow:clip;
+  }
+  .cat-btn .cat-count,.cat-btn .cat-lock{
+    position:absolute;top:2px;right:2px;margin:0;
+    background:rgba(8,24,32,.88);font-size:.52rem;padding:0 4px;border-radius:999px;
+  }
+  .cat-btn .cat-lock{width:15px;height:15px;display:grid;place-items:center;padding:0}
+  .cat-btn .cat-lock svg{width:10px;height:10px}
+
+  /* Panel como hoja inferior opaca; las siete pestañas se
+     reparten en dos filas (4+3) para que ningún nombre se
+     junte con el de al lado ni quede recortado. */
+  .panel{
+    left:0;right:0;top:auto;bottom:0;width:auto;height:min(86dvh,720px);
+    border-left:0;border-top:1px solid var(--line);border-radius:24px 24px 0 0;
+    background:rgba(9,26,34,.98);
+    transform:translateY(106%);
+  }
+  body.panel-open .panel{width:auto;transform:none;animation:sheetUp .32s ease}
+  .panel-inner{width:100%}
+  .panel-head{padding:12px 10px 8px;align-items:flex-start}
+  .panel-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:0}
+  .panel-tab{
+    min-height:48px;padding:6px 2px;font-size:.68rem;gap:3px;border-radius:12px;
+    white-space:nowrap;overflow:visible;
+  }
+  .panel-tab svg{width:19px;height:19px}
+  .panel-close{flex:0 0 auto;width:40px;height:40px;align-self:flex-start;margin-top:4px}
+  .panel-body{padding:14px 16px calc(18px + var(--safe-b))}
+  .set-row{gap:10px}
+  .seg button{font-size:.84rem;padding:8px 2px}
+  .side-actions button{min-width:0;padding:10px 6px}
+
+  /* Diálogos como hoja inferior a todo el ancho útil */
+  .dialog{padding:0;align-items:end}
+  .dialog-card{
+    width:100%;max-height:94dvh;border-radius:24px 24px 0 0;
+    padding:18px 16px calc(16px + var(--safe-b));
+  }
+  .dialog-card.small,.mv-shop-card{width:100%}
+  .help-grid{grid-template-columns:1fr}
+  .mv-tabs button{font-size:.8rem;min-height:46px;padding:6px 2px}
+  .mv-tier{grid-template-columns:40px minmax(0,1fr)}
+  .mv-tier>div:last-child{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
+  .mv-grid,.mv-packs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mv-pass-hero .mv-buy{margin-left:0;width:100%}
+  .mv-quest{gap:10px}
+  .mv-claim{padding:8px 12px}
+
+  /* Inicio: la tarjeta usa toda la pantalla y el contenido
+     se lee de arriba abajo sin textos truncados; el botón de
+     jugar queda fijo abajo si hay que desplazar. */
+  .overlay{padding:8px;align-items:stretch}
+  .overlay .start-card{
+    display:flex;flex-direction:column;width:min(560px,100%);
+    height:auto;max-height:100%;margin:0 auto;padding:14px 14px 12px;
+    border-radius:22px;text-align:center;overflow-y:auto;scrollbar-width:none;
+  }
+  .overlay .start-card::-webkit-scrollbar{display:none}
+  .overlay .start-card>*,.start-main>*,.start-side>*{flex:0 0 auto}
+  .start-main,.start-side{display:contents}
+  .overlay .kicker{order:1;display:block;align-self:center;font-size:.68rem;margin:0 0 3px}
+  .overlay h2{order:2;font-size:1.8rem;margin:0;line-height:1.05}
+  .start-tag{order:3;display:block;margin:2px 0 0;font-size:1rem}
+  .overlay .lede{
+    order:4;font-size:.89rem;line-height:1.42;margin:8px auto 0;
+    display:block;overflow:visible;
+  }
+  .goal-strip{order:5;margin-top:10px;gap:5px}
+  .goal-strip .goal-step{padding:6px 7px;border-radius:12px;min-width:0}
+  .goal-strip .goal-what{font-size:.75rem;line-height:1.18}
+  .goal-strip .goal-num{font-size:.58rem}
+  .label-planet{order:6}
+  .story-fate{order:7;padding:11px 12px;border-radius:16px;text-align:left}
+  .fate-orb{width:42px;height:42px}
+  .fate-unknowns{display:none}
+  .fate-actions{gap:8px;margin-top:9px}
+  .fate-actions button{min-height:45px;border-radius:13px;font-size:.88rem;padding:6px 8px}
+  .appearance-status{margin-top:7px;font-size:.78rem;line-height:1.4;display:block;overflow:visible}
+  .world-grid{order:7;grid-template-columns:1fr 1fr;gap:7px;margin:0}
+  .world-grid button{min-height:50px;padding:8px 10px;border-radius:14px;min-width:0}
+  .world-grid button:last-child{grid-column:span 2}
+  .world-grid button .w-name,.world-grid button .w-trait{
+    white-space:normal;overflow:visible;text-overflow:clip;
+  }
+  .planet-note{order:8;margin-top:7px;font-size:.78rem}
+  .label-mode{order:9}
+  .start-label{margin:11px 0 6px;font-size:.66rem;text-align:left}
+  .overlay-modes{order:10;gap:7px;width:100%}
+  .overlay-modes button{flex:1 1 0;min-width:0;min-height:53px;padding:7px 4px;border-radius:14px}
+  .overlay-modes button strong{font-size:.92rem}
+  .overlay-modes button span{font-size:.7rem}
+  .mode-desc{order:11;margin-top:7px;font-size:.8rem;line-height:1.4;min-height:0;display:block;overflow:visible}
+  .overlay .play-btn{
+    order:12;position:sticky;bottom:0;z-index:2;width:100%;
+    min-height:53px;margin-top:11px;font-size:1.08rem;border-radius:16px;
+  }
+  .overlay-utilities{order:13;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+  .overlay-utilities .ghost-btn{
+    min-height:50px;padding:6px 4px;border-radius:13px;font-size:.76rem;
+    flex-direction:column;gap:3px;line-height:1.12;text-align:center;
+  }
+  .overlay-utilities .ghost-btn svg{display:block;width:18px;height:18px}
+  .creation-route{order:14;margin-top:10px;padding:10px 12px;border-radius:15px;text-align:left}
+  .creation-route ol{display:none}
+  .lore-open-btn{min-height:40px;font-size:.78rem;padding:6px 10px}
+  .start-credit{order:15;margin-top:9px;font-size:.78rem}
+  .overlay .hint-keys{order:16;display:none}
+
+  /* Sistema solar en vertical: título y vistas en dos filas,
+     sin botones fuera de la tarjeta */
+  .sys-ui{
+    --sys-rail-w:46px;--sys-top-h:98px;--sys-bottom-h:60px;--sys-gap:8px;
+    --sys-safe-l:env(safe-area-inset-left,0px);
+    --sys-safe-r:env(safe-area-inset-right,0px);
+    --sys-safe-b:var(--safe-b);
+  }
+  .sys-top{
+    height:auto;min-height:var(--sys-top-h);flex-wrap:wrap;gap:6px 8px;
+    padding:8px 8px 8px 12px;border-radius:16px;align-content:center;
+  }
+  .sys-title{flex:1 1 120px;min-width:0}
+  .sys-top h2{font-size:.98rem}
+  .sys-top .sys-star{font-size:.68rem}
+  .sys-top-actions{gap:4px;flex:0 0 auto}
+  .sys-top-actions .sys-btn{min-height:38px;min-width:0;padding:0 8px}
+  .sys-top-actions .btn-text{display:none}
+  .sys-icon-btn{width:38px}
+  .sys-views{order:3;flex:1 1 100%;justify-content:stretch;gap:4px}
+  .sys-views button{flex:1 1 0;min-width:0;min-height:36px;padding:0 2px;font-size:.76rem}
+  .sys-planets{gap:4px}
+  .sys-planet-chip{grid-template-columns:20px 12px;justify-content:center;min-height:27px;padding:3px 4px}
+  .sys-planet-chip .chip-main{display:none}
+  .sys-selected{gap:8px;padding:6px 7px 6px 11px;border-radius:16px}
+  .sys-selected-metrics{display:none}
+  .sys-drawer,.sys-detail{
+    width:min(360px,calc(100% - var(--sys-rail-w) - 24px));
+    padding:13px 14px;border-radius:16px;
+  }
+  .seed-row{flex-wrap:wrap}
+  .seed-row input{flex:1 1 150px;min-width:0}
+  .seed-row .sys-btn{flex:0 0 auto;min-height:40px}
+  .sys-banner{font-size:.8rem;padding:7px 12px;max-width:calc(100% - 16px)}
+  body.system-mode .zoom-ctl{top:calc(var(--sys-top-h,98px) + 18px);right:8px}
+  body.system-mode .toast{bottom:calc(var(--safe-b) + 76px);max-width:calc(100% - 16px)}
+
+  /* Cinemáticas en vertical: subtítulo sereno, sin barras que aprieten */
+  .lore-bar{height:26px}
+  .lore-top{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-left:14px;padding-right:14px}
+  .lore-bottom{padding-left:14px;padding-right:14px;padding-bottom:calc(34px + var(--safe-b))}
+  .lore-narration{font-size:1.02rem;line-height:1.35}
+  .lore-final h3{font-size:clamp(1.4rem,6.4vw,2rem)}
+  .boot-title{font-size:2.6rem}
+}
+
+/* Celulares muy estrechos: la fe manda, la esencia se encoge */
+@media (orientation:portrait) and (max-width:380px){
+  .topbar{gap:5px}
+  .chip.faith{padding:4px 9px}
+  .chip .c-value{font-size:.88rem}
+  .mv-wallet{padding-left:9px;gap:4px}
+  .mv-wallet .mv-wallet-plus{display:none}
+  .icon-btn,.new-btn{width:38px;min-width:38px;height:38px;min-height:38px}
+  .hint-chip{right:50px}
+  .tool-head .speed-group button{width:30px;min-width:30px}
+  .brush-toggle{padding:0 10px}
+  .overlay-modes button strong{font-size:.86rem}
+  .goal-strip .goal-what{font-size:.7rem}
+}
+
+/* Horizontal en celular: el riel sigue, con la paleta calma
+   y etiquetas que caben sin cortarse */
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  .cat-row{background:var(--surface);border-right:1px solid var(--line);border-radius:0}
+  .cat-btn[aria-pressed="true"]{background:var(--teal-soft);color:var(--teal)}
+  .cat-btn.explore[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
+  .cat-btn>span:not(.cat-count):not(.cat-lock){
+    font-size:.62rem;white-space:normal;overflow:visible;text-overflow:clip;
+    text-align:center;line-height:1.1;
+  }
+  .tool-btn{overflow:visible;animation:none}
+  .tool-btn[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
+  .tool-btn .t-name{overflow-wrap:break-word}
+  .top-stats{overflow:visible}
+  .chip.faith{min-width:0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .mv-progress i,.mv-wallet{transition:none}
+}
+body.reduce-motion .mv-progress i,body.reduce-motion .mv-wallet{transition:none}
+body.perf-low .topbar,body.perf-low .dock,body.perf-low .panel{background:rgba(9,26,34,.97)}
+
+/* ============================================================
+ * 8 · PARTE INFERIOR COMPLETA: categorías siempre enteras
+ * ------------------------------------------------------------
+ * La barra de abajo quedaba mocha y las categorías (Terreno,
+ * Vida, Clima, Desastres, Ciudades) no se veían. Causa: el
+ * resguardo inferior se calculaba una sola vez en :root como
+ * --safe-b, y ahí no siempre se ve el --bottom-padding que la
+ * carcasa de Muse pone para su barra inferior; las categorías,
+ * pegadas al borde, quedaban debajo de esa barra.
+ *
+ * Arreglo, en el propio elemento que toca el borde:
+ *  - El resguardo se calcula en el dock (y en el riel
+ *    horizontal), no en :root: padding-bottom con
+ *    max(env(safe-area-inset-bottom), var(--bottom-padding)).
+ *  - En vertical el dock es una hoja flotante con aire por
+ *    los cuatro lados: ninguna fila toca el borde de la
+ *    pantalla, así nada puede quedar cortado.
+ *  - Las 6 categorías van en rejilla de 6 columnas iguales a
+ *    todo el ancho (Explorar · Terreno · Vida · Clima ·
+ *    Desastres · Ciudades), icono y nombre enteros, con el
+ *    contador o el candado en la esquina del botón.
+ * ============================================================ */
+body{--safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.dock{padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  .shell{height:100dvh}
+  .dock{
+    background:transparent;border-top:0;
+    padding:6px max(8px,env(safe-area-inset-right,0px))
+      calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))
+      max(8px,env(safe-area-inset-left,0px));
+  }
+  .dock-inner{
+    background:rgba(10,28,36,.95);border:1px solid var(--line);
+    border-radius:20px;padding:8px;gap:6px;
+    box-shadow:0 14px 36px rgba(2,10,14,.45);
+  }
+  .tool-btn{min-height:50px}
+  .cat-row{
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:4px;padding:4px;border-radius:16px;
+  }
+  .cat-btn{
+    height:54px;min-height:54px;padding:4px 0;gap:2px;
+    font-size:clamp(.62rem,2.9vw,.72rem);letter-spacing:-.01em;
+    overflow:hidden;
+  }
+  .cat-btn svg{width:19px;height:19px;flex:0 0 auto}
+  .cat-btn>span:not(.cat-count):not(.cat-lock){
+    max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip;
+  }
+}
+
+/* Horizontal: el riel de categorías también respeta el
+   resguardo de la carcasa y nunca baja hasta el borde. */
+@media (orientation:landscape) and (max-height:600px) and (pointer:coarse){
+  .dock{padding-bottom:calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .cat-row{bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+
+/* ============================================================
+ * 9 · TIENDA DEL UMBRAL RENOVADA: ventajas, skins y reliquias
+ * ------------------------------------------------------------
+ * Rareza con color propio (rara menta, épica lavanda,
+ * legendaria arena), efecto exacto siempre visible, niveles
+ * con puntos y vista previa de skin. En celular, dos columnas
+ * que reparten todo el ancho sin cortar texto ni botones.
+ * ============================================================ */
+html[data-mv-theme="vacio"]{
+  --bg:#0d0a1e; --bg2:#171233;
+  --surface:rgba(28,22,56,.9); --surface-2:rgba(38,30,72,.94);
+  --surface-solid:#1c1638; --teal:#b9a7e8; --teal-deep:#7a5fd0; --teal-ink:#1c1038;
+  --teal-soft:rgba(185,167,232,.13); --teal-line:rgba(185,167,232,.45);
+  --line:rgba(170,155,225,.2); --line-strong:rgba(170,155,225,.4);
+  --muted:#c3bce0; --faint:#9a92c4;
+}
+html[data-mv-theme="forja"]{
+  --bg:#1c0f0a; --bg2:#2a1710;
+  --surface:rgba(48,28,20,.9); --surface-2:rgba(62,36,26,.94);
+  --surface-solid:#2e1a12; --teal:#f0a868; --teal-deep:#c46a2e; --teal-ink:#381a04;
+  --teal-soft:rgba(240,168,104,.13); --teal-line:rgba(240,168,104,.45);
+  --line:rgba(225,170,140,.2); --line-strong:rgba(225,170,140,.4);
+  --muted:#dec2b0; --faint:#b89a86;
+}
+.mv-section-sub{margin:-4px 0 10px;color:var(--muted);font-size:.84rem;line-height:1.45}
+.mv-observer-note{border:1px solid var(--amber-line);background:var(--amber-soft);
+  border-radius:14px;padding:10px 12px;margin:0 0 12px;color:#f3e7cd}
+.mv-active{border:1px solid var(--teal-line);background:var(--teal-soft);
+  border-radius:16px;padding:11px 13px;margin:0 0 14px}
+.mv-active strong{font-size:.88rem}
+.mv-active div{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.mv-active span{background:rgba(8,24,32,.55);border:1px solid var(--line);
+  border-radius:999px;padding:4px 10px;font-size:.79rem;font-weight:750}
+.mv-item{position:relative}
+.mv-item.rarity-epica{border-color:var(--violet-line)}
+.mv-item.rarity-legendaria{border-color:var(--amber-line);
+  background:linear-gradient(165deg,var(--amber-soft),var(--surface-soft) 55%)}
+.mv-item-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;
+  background:var(--surface-hover);color:var(--teal);flex:0 0 auto}
+.mv-item-icon svg{width:21px;height:21px}
+.rarity-epica .mv-item-icon{color:var(--violet);background:var(--violet-soft)}
+.rarity-legendaria .mv-item-icon{color:var(--amber);background:var(--amber-soft)}
+.mv-rarity{position:absolute;top:11px;right:11px;font-size:.64rem;font-weight:900;
+  letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+.mv-rarity.rara{color:var(--teal);background:var(--teal-soft)}
+.mv-rarity.epica{color:var(--violet);background:var(--violet-soft)}
+.mv-rarity.legendaria{color:#4a3408;background:var(--amber)}
+.mv-effect{display:block;font-size:.79rem;font-weight:850;line-height:1.35;
+  color:var(--teal);background:rgba(8,24,32,.45);border-radius:10px;padding:6px 8px}
+.rarity-epica .mv-effect{color:var(--violet)}
+.rarity-legendaria .mv-effect{color:var(--amber)}
+.mv-pips{display:flex;gap:4px;margin:1px 0}
+.mv-pips i{width:16px;height:6px;border-radius:99px;background:rgba(234,246,240,.16)}
+.mv-pips i.on{background:var(--teal)}
+.rarity-epica .mv-pips i.on{background:var(--violet)}
+.rarity-legendaria .mv-pips i.on{background:var(--amber)}
+.mv-skin-preview{display:block;width:100%;height:74px;border-radius:13px;flex:0 0 auto;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.mv-feature{min-height:158px}
+.mv-pack{position:relative}
+.mv-pack-tag{position:absolute;top:10px;right:10px;font-size:.64rem;font-weight:900;
+  letter-spacing:.05em;text-transform:uppercase;color:#2c1e4d;background:var(--violet);
+  padding:3px 8px;border-radius:999px}
+.mv-buy{width:100%;line-height:1.2;white-space:normal}
+.mv-pass-hero .mv-buy{width:auto}
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  .mv-pass-hero .mv-buy{width:100%}
+  .mv-item{min-height:0;padding:12px 11px 10px}
+  .mv-skin-preview{height:64px}
+  .mv-rarity{top:9px;right:9px;font-size:.58rem;padding:2px 7px}
+  .mv-item h4{padding-right:52px}
+  .mv-skin h4,.mv-feature h4{padding-right:0}
+}
+
+/* ============================================================
+ * 10 · SENDA DE LA VIDA (mv-19): evolución y civilización
+ * ============================================================ */
+.senda{border:1px solid var(--teal-line);background:linear-gradient(165deg,var(--teal-soft),transparent 60%);
+  border-radius:18px;padding:14px;margin:0 0 16px}
+.senda h3{margin:0;font-family:"Baloo 2",system-ui,sans-serif;font-size:1.08rem}
+.senda-sub{margin:3px 0 10px;color:var(--muted);font-size:.85rem;line-height:1.45}
+.senda-stages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 12px}
+.senda-stage{text-align:center;font-size:.62rem;line-height:1.15;color:var(--faint);
+  padding:7px 2px;border-radius:10px;background:var(--surface-soft);font-weight:750}
+.senda-stage.done{color:var(--teal)}
+.senda-stage.now{color:var(--teal-ink);background:var(--teal)}
+.senda-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.senda-card{border:1px solid var(--line);background:var(--surface-soft);
+  border-radius:15px;padding:12px;display:flex;flex-direction:column;gap:5px}
+.senda-card h4{margin:0;font-size:.92rem;line-height:1.2}
+.senda-card p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.42;flex:1}
+.senda-meter{height:8px;border-radius:99px;background:rgba(234,246,240,.12);overflow:hidden}
+.senda-meter i{display:block;height:100%;border-radius:99px;background:var(--teal)}
+.senda-big{font-family:"Baloo 2",system-ui,sans-serif;font-size:1.25rem;line-height:1}
+.senda-next{border:1px solid var(--amber-line);background:var(--amber-soft);
+  border-radius:15px;padding:11px 13px;margin:10px 0}
+.senda-next strong{color:var(--amber)}
+.senda-next p{margin:2px 0 0;color:var(--muted);font-size:.84rem;line-height:1.45}
+.senda-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.senda-btn{margin-top:6px;border:0;border-radius:999px;min-height:42px;padding:8px 12px;
+  background:var(--teal);color:var(--teal-ink);font-weight:900;font-size:.85rem;
+  width:100%;line-height:1.2;white-space:normal}
+.senda-btn:disabled{opacity:.42;cursor:not-allowed}
+.senda-btn.ghost{background:var(--surface-hover);color:var(--text)}
+.senda-btn.active{background:var(--amber);color:#4a3408}
+.senda-doctrines{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  .senda-stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .senda-grid,.senda-paths,.senda-doctrines{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .senda-card{padding:11px 10px}
+}
+@media (max-width:380px){
+  .senda-grid,.senda-paths,.senda-doctrines{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Edades de la civilizacion (mv-20): linea de 8 edades que se
+   reparte sin cortarse en el celular */
+.edades{margin-bottom:14px}
+.edades-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (min-width:821px){.edades-timeline{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.edades-credits{margin:8px 0 0;color:var(--faint);font-size:.74rem;line-height:1.45}
+
+/* Ayuda: las dos acciones del lore reparten todo el ancho y
+   envuelven su texto; nunca se pisan ni se cortan en el celular. */
+.help-card.lore .lore-head-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.help-card.lore .lore-open-btn{
+  width:100%;min-width:0;white-space:normal;line-height:1.2;
+  padding:8px 10px;
+}
+
+/* ===== Ríos, biomas y fauna pixel (mv-22) ===== */
+.biome-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.biome-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);
+  border-radius:99px;background:var(--surface-soft);font-size:.74rem;color:var(--muted)}
+.biome-chip i{width:10px;height:10px;border-radius:3px;flex:none}
+.fauna-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fauna-card{display:flex;gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--line);
+  border-radius:14px;background:var(--surface-soft);opacity:.72}
+.fauna-card.alive{opacity:1;border-color:var(--teal-line)}
+.fauna-card canvas{flex:none;image-rendering:pixelated}
+.fauna-card strong{font-size:.86rem;line-height:1.15}
+.fauna-card small{display:block;color:var(--muted);font-size:.7rem;line-height:1.35}
+.fauna-n{color:var(--teal);font-weight:700;font-size:.78rem}
+@media (max-width:520px){.fauna-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
+
+/* ===== Personas y criaturas pixel por oficio (mv-23) ===== */
+.people-subhead{margin:14px 0 8px;font-size:.78rem;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.people-card{display:flex;gap:9px;align-items:center;padding:8px 10px;border:1px solid var(--line);
+  border-radius:14px;background:var(--surface-soft);opacity:.72}
+.people-card.alive{opacity:1;border-color:var(--teal-line)}
+.people-card canvas{flex:none;image-rendering:pixelated}
+.people-card strong{font-size:.86rem;line-height:1.15}
+.people-card small{display:block;color:var(--muted);font-size:.7rem;line-height:1.35}
+@media (max-width:520px){.people-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+
+/* ===== Tú creas ríos/lagos y eliges la especie =====
+   Selector de especie FLOTANTE sobre el mundo: ya no vive en
+   el flujo del dock, así elegir animales no encoge el planeta
+   a una franja pequeña. Flota justo encima del dock con fondo
+   translúcido; al elegir una especie se repliega a una barra
+   fina (solo el nombre y «Cambiar») y el mundo queda entero
+   para tocar dónde nace el grupo. Rejilla que envuelve (sin
+   scroll lateral), con el dibujo pixel de cada especie. */
+.dock{position:relative}
+.species-picker{
+  position:absolute;left:50%;bottom:calc(100% + 8px);z-index:45;
+  transform:translateX(-50%);
+  width:min(760px,calc(100% - 16px));
+  border:1px solid var(--line-strong);border-radius:18px;
+  background:rgba(10,28,36,.92);padding:9px 12px 11px;
+  box-shadow:0 18px 44px rgba(2,10,14,.55);
+  backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+}
+.species-picker[hidden]{display:none!important}
+.sp-head{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:0 0 6px;font-size:.8rem;color:var(--muted);
+}
+.sp-head strong{color:var(--text);font-size:.84rem;line-height:1.3;flex:1 1 auto;min-width:0}
+.sp-toggle{
+  flex:none;min-height:36px;padding:5px 14px;border-radius:999px;
+  border:1px solid var(--teal-line);background:var(--teal-soft);
+  color:var(--teal);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;
+}
+.sp-toggle:hover{background:rgba(127,216,190,.22)}
+.species-picker.collapsed{padding:6px 8px 6px 14px;border-radius:999px;width:min(620px,calc(100% - 16px))}
+.species-picker.collapsed .sp-head{margin:0;flex-wrap:nowrap}
+.species-picker.collapsed .sp-head>span{display:none}
+.species-picker.collapsed .sp-head strong{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.species-picker.collapsed .sp-groups{display:none}
+.sp-groups{max-height:min(36dvh,280px);overflow-y:auto;overscroll-behavior:contain;
+  padding-right:2px;scrollbar-width:thin}
+.sp-group-name{
+  margin:8px 0 4px;font-size:.68rem;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--faint);
+}
+.sp-group-name:first-of-type{margin-top:2px}
+.sp-row{display:flex;flex-wrap:wrap;gap:6px}
+.sp-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:44px;padding:4px 10px 4px 6px;
+  border:1px solid transparent;border-radius:12px;
+  background:var(--surface-hover,rgba(255,255,255,.06));
+  color:var(--text);font:inherit;font-size:.8rem;font-weight:700;
+  cursor:pointer;
+}
+.sp-chip canvas{flex:none;image-rendering:pixelated}
+.sp-chip small{color:var(--muted);font-weight:600;font-size:.7rem}
+.sp-chip:hover{border-color:var(--teal-line)}
+.sp-chip[aria-pressed="true"]{
+  background:var(--teal);border-color:var(--teal);color:var(--teal-ink);
+}
+.sp-chip[aria-pressed="true"] small{color:rgba(6,56,44,.75)}
+@media (max-width:820px){
+  .species-picker{bottom:calc(100% + 6px);padding:8px 10px 10px}
+  .sp-groups{max-height:min(40dvh,260px)}
+  .sp-chip{min-height:42px;font-size:.78rem}
+  .sp-head{flex-wrap:nowrap}
+  .sp-head>span{display:none}
+  .sp-head strong{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* ===== Oraciones de tus ciudadanos (mv-24) =====
+   Una sola tarjeta serena abajo a la izquierda, sobre el
+   planeta y sin encogerlo: quién reza, qué pide exactamente,
+   qué pasará si ayudas y cuánto cuesta. Se puede apartar a
+   una píldora fina; la señal dorada marca a quien reza. */
+.prayer-card{
+  position:absolute;left:12px;bottom:12px;z-index:7;
+  width:min(392px,calc(100% - 24px));
+  max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain;
+  border:1px solid var(--amber-line);border-radius:18px;
+  background:rgba(12,26,30,.94);color:var(--text);
+  padding:13px 14px 12px;box-shadow:0 18px 44px rgba(2,10,14,.55);
+  backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+  animation:prayerIn .45s ease both;
+}
+.prayer-card[hidden],.prayer-pill[hidden],.prayer-pin[hidden]{display:none!important}
+@keyframes prayerIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.prayer-card{animation:none}}
+body.reduce-motion .prayer-card{animation:none}
+.prayer-head{display:flex;align-items:flex-start;gap:10px}
+.prayer-icon{
+  flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:var(--amber-soft);color:var(--amber);
+}
+.prayer-icon svg{width:21px;height:21px}
+.prayer-head-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.prayer-kicker{
+  font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--amber);
+}
+.prayer-head-text strong{
+  font-family:"Baloo 2",system-ui,sans-serif;font-size:1.08rem;line-height:1.15;
+}
+.prayer-head-text small{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:1px}
+.prayer-collapse{
+  flex:none;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--surface-soft);color:var(--muted);font-size:1.15rem;line-height:1;
+  display:grid;place-items:center;padding:0;
+}
+.prayer-collapse:hover{background:var(--surface-hover);color:var(--text)}
+.prayer-quote{
+  margin:10px 0 0;font-size:.95rem;line-height:1.5;color:#f3e7cd;
+}
+.prayer-effect{margin:8px 0 0;font-size:.86rem;line-height:1.45;color:var(--muted)}
+.prayer-effect strong{color:var(--teal)}
+.prayer-time{
+  height:5px;border-radius:99px;background:rgba(234,246,240,.12);
+  margin-top:11px;overflow:hidden;
+}
+.prayer-time i{
+  display:block;height:100%;width:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--teal),var(--amber));
+  transition:width 1s linear;
+}
+.prayer-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.prayer-actions button{
+  min-height:46px;border-radius:999px;padding:9px 16px;cursor:pointer;
+  font:inherit;font-weight:900;font-size:.9rem;border:1px solid transparent;
+}
+.prayer-help{flex:1 1 auto;background:var(--amber);color:#4a3408}
+.prayer-help:hover:not(:disabled){filter:brightness(1.06)}
+.prayer-help:disabled{opacity:.42;cursor:not-allowed}
+.prayer-view{background:var(--teal-soft);border-color:var(--teal-line)!important;color:var(--teal)}
+.prayer-view:hover{background:rgba(127,216,190,.22)}
+.prayer-refuse{background:var(--surface-soft);color:var(--muted)}
+.prayer-refuse:hover{background:var(--surface-hover);color:var(--text)}
+.prayer-note{margin:9px 0 0;font-size:.78rem;line-height:1.45;color:var(--faint)}
+.prayer-pill{
+  position:absolute;left:12px;bottom:12px;z-index:7;
+  display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 24px);
+  min-height:44px;padding:8px 16px 8px 12px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--amber-line);background:rgba(12,26,30,.92);
+  color:#f3e7cd;font:inherit;font-weight:800;font-size:.85rem;
+  box-shadow:0 12px 30px rgba(2,10,14,.5);
+  backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+}
+.prayer-pill svg{width:17px;height:17px;color:var(--amber);flex:none}
+.prayer-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prayer-pin{
+  position:absolute;left:0;top:0;z-index:6;transform:translate(-50%,-130%);
+  width:34px;height:34px;border-radius:50%;cursor:pointer;padding:0;
+  display:grid;place-items:center;color:#4a3408;
+  border:1.5px solid var(--amber);background:rgba(230,197,132,.92);
+  box-shadow:0 6px 18px rgba(2,10,14,.5);
+}
+.prayer-pin svg{width:18px;height:18px}
+body.system-mode .prayer-card,body.system-mode .prayer-pill,
+body.system-mode .prayer-pin{display:none!important}
+@media (max-width:820px){
+  .prayer-card{
+    left:8px;right:8px;bottom:8px;width:auto;padding:11px 12px 10px;
+    max-height:min(54dvh,calc(100% - 16px));
+  }
+  .prayer-pill{left:8px;bottom:8px}
+  .prayer-icon{width:32px;height:32px;border-radius:10px}
+  .prayer-head-text strong{font-size:1rem}
+  .prayer-quote{font-size:.92rem;margin-top:8px}
+  .prayer-effect{font-size:.83rem}
+  .prayer-note{font-size:.74rem}
+  .prayer-actions button{min-height:44px;padding:8px 13px;font-size:.87rem}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .prayer-card{width:min(350px,54%);bottom:8px;left:8px}
+}
+
+/* Historial de oraciones en Reportes */
+.prayers-panel{margin:4px 0 16px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.prayers-panel h3{margin:0;font-family:"Baloo 2",system-ui,sans-serif;font-size:1.02rem}
+.prayers-intro,.prayers-empty{color:var(--muted);font-size:.87rem;line-height:1.55;margin:6px 0 0}
+.prayers-now{
+  margin:10px 0 0;padding:10px 12px;border-radius:14px;font-size:.87rem;line-height:1.5;
+  background:var(--amber-soft);border:1px solid var(--amber-line);color:#f3e7cd;
+}
+.prayers-counts{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.prayers-counts span{
+  padding:6px 12px;border-radius:999px;background:var(--surface-soft);
+  font-size:.82rem;color:var(--muted);font-weight:700;
+}
+.prayers-counts strong{color:var(--text)}
+.prayers-history{list-style:none;margin:11px 0 0;padding:0;display:flex;flex-direction:column}
+.prayers-history li{
+  display:flex;gap:10px;align-items:flex-start;padding:8px 2px;
+  border-top:1px solid var(--line);font-size:.86rem;line-height:1.4;
+}
+.prayers-history li:first-child{border-top:0}
+.prayers-history small{display:block;color:var(--faint);font-size:.74rem}
+.prayers-outcome{
+  flex:none;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:900;
+  background:var(--surface-soft);color:var(--muted);margin-top:1px;
+}
+.prayers-outcome.ayudada{background:var(--teal-soft);color:var(--teal)}
+.prayers-outcome.rechazada{background:var(--amber-soft);color:var(--amber)}
+
+/* Balanza moral (mv-25): la fe se gana con esfuerzo, bueno o malo */
+.moral-panel{margin-bottom:14px}
+.moral-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;font-size:.82rem;font-weight:800}
+.moral-head strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:1rem;text-align:center}
+.moral-evil{color:var(--amber)}
+.moral-good{color:var(--teal)}
+.moral-bar{position:relative;height:12px;border-radius:999px;margin:7px 0 11px;
+  background:linear-gradient(90deg,var(--amber) 0%,var(--surface-soft) 50%,var(--teal) 100%)}
+.moral-marker{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;
+  background:var(--text);border:3px solid var(--surface);transform:translate(-50%,-50%);
+  box-shadow:0 1px 6px rgba(0,0,0,.45);transition:left .6s ease}
+@media (prefers-reduced-motion:reduce){.moral-marker{transition:none}}
+
+/* ============================================================
+ * 11 · INTERFAZ ESCALABLE Y DESPEJADA (mv-32)
+ * ------------------------------------------------------------
+ * Divulgación progresiva: lo principal visible, lo secundario
+ * plegado a un toque. Un solo componente (.mv-fold) para
+ * Opciones, Ayuda, Mundo, Naciones y Evolución; cualquier
+ * bloque futuro con data-fold hereda este aspecto sin CSS nuevo.
+ * ============================================================ */
+.mv-fold{
+  border:1px solid var(--line);border-radius:16px;
+  background:var(--surface-soft);margin:0 0 10px;overflow:hidden;
+}
+.mv-fold[open]{border-color:var(--teal-line);background:rgba(234,246,240,.03)}
+.mv-fold-head{
+  display:flex;align-items:center;gap:10px;min-height:50px;
+  padding:10px 14px;cursor:pointer;list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.mv-fold-head::-webkit-details-marker{display:none}
+.mv-fold-head:hover{background:var(--surface-hover)}
+.mv-fold-head:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.mv-fold-title{
+  font-family:"Baloo 2",system-ui,sans-serif;font-weight:700;
+  font-size:1rem;line-height:1.15;color:var(--text);flex:0 1 auto;
+}
+.mv-fold[open]>.mv-fold-head .mv-fold-title{color:var(--teal)}
+.mv-fold-hint{
+  flex:1 1 auto;min-width:0;color:var(--faint);font-size:.8rem;
+  line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.mv-fold-chev{
+  flex:none;display:grid;place-items:center;width:28px;height:28px;
+  margin-left:auto;border-radius:50%;background:var(--surface-hover);
+  color:var(--muted);transition:transform .25s ease;
+}
+.mv-fold-chev svg{width:16px;height:16px}
+.mv-fold[open]>.mv-fold-head .mv-fold-chev{transform:rotate(180deg);color:var(--teal)}
+@media (prefers-reduced-motion:reduce){.mv-fold-chev{transition:none}}
+body.reduce-motion .mv-fold-chev{transition:none}
+.mv-fold-body{padding:2px 14px 14px}
+/* Dentro del pliegue manda el marco del pliegue: sin doble caja
+   ni título repetido (el resumen ya lo dice). */
+.mv-fold-body>*{margin:0}
+.mv-fold-body>.senda,.mv-fold-body>.faith-economy,
+.mv-fold-body>.climate-box,.mv-fold-body>.help-card,
+.mv-fold-body>.set-section{
+  border:0;background:transparent;padding:0;border-radius:0;
+}
+.mv-fold-body>*>h3:first-child{display:none}
+.mv-fold-body>.zone-legend{margin:2px 0 0}
+.mv-fold-body>.evo-list{margin:0}
+.mv-fold-body>.creation-route{border:0;background:transparent;padding:0;margin:0}
+.mv-fold-body .creation-route-head .start-label{display:none}
+
+/* Diálogos: las secciones plegadas respiran en columna */
+.dialog-card .mv-fold{margin-bottom:8px}
+.dialog-card .mv-fold-body{padding-bottom:16px}
+.help-grid .mv-fold{margin:0;align-self:start}
+.help-grid .mv-fold[open]{grid-column:1/-1}
+.help-grid .mv-fold-body>.help-card p:first-of-type{margin-top:2px}
+
+/* Panel: jerarquía clara, menos ruido entre bloques */
+.pane>h2{margin-bottom:4px}
+.pane .mv-fold{margin-bottom:8px}
+.pane .mv-fold-head{min-height:48px;padding:9px 13px}
+.pane .mv-fold-title{font-size:.97rem}
+
+/* Textos largos a dos líneas, con «Ver más» discreto */
+.mv-clamp{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.mv-clamp.mv-expanded{-webkit-line-clamp:unset;display:block}
+.pane-intro.mv-clamp{margin-bottom:2px}
+.mv-more{
+  border:0;background:transparent;color:var(--teal);cursor:pointer;
+  font:inherit;font-size:.82rem;font-weight:800;padding:4px 2px 10px;
+}
+.mv-more:hover{text-decoration:underline}
+.dialog-head .mv-more{padding-bottom:2px}
+.tool-desc.mv-clamp{cursor:pointer}
+.tool-desc.mv-clamp.mv-expanded{display:block}
+
+/* Barra superior: solo fe y Esencia; el resto tras «Estado» */
+.stats-toggle{
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;align-self:center;
+  min-height:44px;padding:0 8px 0 14px;border-radius:999px;cursor:pointer;
+  border:1px solid transparent;background:var(--surface-soft);
+  color:var(--muted);font:inherit;font-weight:800;font-size:.88rem;
+}
+.stats-toggle:hover{border-color:var(--teal-line);color:var(--text)}
+.stats-toggle .mv-fold-chev{width:24px;height:24px;margin:0}
+body.stats-open .stats-toggle{color:var(--teal);border-color:var(--teal-line)}
+body.stats-open .stats-toggle .mv-fold-chev{transform:rotate(180deg)}
+.top-stats .chip:not(.faith){display:none}
+body.stats-open .top-stats{flex-wrap:wrap;overflow:visible}
+body.stats-open .top-stats .chip:not(.faith){display:flex}
+
+/* Sobre el planeta: insignias y minimapa en píldora */
+.stage-badges{pointer-events:none}
+.badges-toggle{
+  pointer-events:auto;display:inline-flex;align-items:center;gap:6px;
+  border:0;cursor:pointer;font:inherit;font-weight:800;
+  padding:4px 6px 4px 12px;border-radius:999px;
+}
+.badges-toggle .mv-fold-chev{width:22px;height:22px;margin:0;background:rgba(234,246,240,.1)}
+.stage-badges:not(.collapsed) .badges-toggle .mv-fold-chev{transform:rotate(180deg)}
+.stage-badges.collapsed .badge:not(.fps):not(.badges-toggle){display:none}
+.minimap-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.minimap-toggle{
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  min-height:36px;padding:4px 6px 4px 13px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(8,24,32,.82);
+  color:#cfe4da;font:inherit;font-size:.8rem;font-weight:800;
+  backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+}
+.minimap-toggle .mv-fold-chev{width:22px;height:22px;margin:0;background:rgba(234,246,240,.1)}
+.minimap-wrap:not(.minimap-collapsed) .minimap-toggle .mv-fold-chev{transform:rotate(180deg)}
+.minimap-wrap.minimap-collapsed #minimap,
+.minimap-wrap.minimap-collapsed .minimap-label{display:none}
+
+/* Inicio: «Tu historia» plegada bajo el botón de jugar */
+.overlay .mv-fold{text-align:left;width:100%}
+.overlay .mv-fold-head{min-height:46px}
+
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  /* En vertical el estado ya vivía en el panel: sin botón extra */
+  .stats-toggle{display:none}
+  body.stats-open .top-stats .chip:not(.faith){display:none}
+  .mv-fold-hint{display:none}
+  .mv-fold-head{min-height:48px;padding:9px 12px}
+  .mv-fold-body{padding:2px 12px 12px}
+  .overlay .mv-fold{order:14;margin-top:10px}
+  .minimap-toggle{min-height:34px;font-size:.76rem}
+}
+
+/* ============================================================
+ * 12 · PATRULLA ALIADA (mv-33)
+ * ------------------------------------------------------------
+ * Informe de la patrulla autónoma en Evolución: cobertura
+ * del barrido planetario y voto de cada ciudad.
+ * ============================================================ */
+.patrol-panel{margin-top:14px}
+.patrol-bar{
+  height:10px;border-radius:999px;overflow:hidden;margin:8px 0;
+  background:rgba(83,230,255,.14);
+  border:1px solid rgba(83,230,255,.35);
+}
+.patrol-bar>span{
+  display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#1b9aaa,#53e6ff);
+  transition:width .6s ease;
+}
+.patrol-list-title{margin:10px 0 4px;font-weight:800}
+.patrol-list{margin:0 0 8px;padding-left:18px;line-height:1.5}
+.patrol-list li{margin:2px 0;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){
+  .patrol-bar>span{transition:none}
+}
+
+/* ============================================================
+ * 13 · CUENTA Y PROGRESO EN LA NUBE (mv-36)
+ * ------------------------------------------------------------
+ * Diálogo de cuenta: entrar / crear cuenta con correo y
+ * usuario, estado del autoguardado y salir guardando.
+ * Mismo lenguaje visual que el resto de diálogos.
+ * ============================================================ */
+#overlayAccountLabel{
+  max-width:11ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.account-tabs{
+  display:flex;gap:6px;padding:5px;margin:6px 0 16px;
+  border:1px solid var(--line);border-radius:14px;
+  background:var(--surface-soft);
+}
+.account-tabs button{
+  flex:1;min-height:44px;border:0;border-radius:10px;
+  background:transparent;font-weight:800;color:var(--muted);
+}
+.account-tabs button.on{
+  background:linear-gradient(180deg,#2ee6b8,#0a9d8c);color:#04352c;
+}
+.account-field{display:block;margin:0 0 13px;text-align:left}
+.account-field>span{
+  display:block;margin:0 0 6px;font-size:.86rem;
+  font-weight:800;color:var(--muted);
+}
+.account-field input{
+  width:100%;min-height:50px;padding:12px 14px;
+  border:1px solid var(--line);border-radius:13px;
+  background:rgba(255,255,255,.05);color:var(--text);
+  font:inherit;font-size:1rem;
+}
+.account-field input::placeholder{color:var(--faint)}
+.account-field input:focus{
+  outline:3px solid var(--amber);outline-offset:1px;
+  border-color:var(--accent);
+}
+.account-field input:disabled{opacity:.5}
+.account-hint{
+  margin:-6px 0 13px;color:var(--muted);
+  font-size:.86rem;line-height:1.5;
+}
+.account-msg{
+  min-height:1.4em;margin:12px 0 0;color:var(--teal);
+  font-size:.92rem;line-height:1.55;
+}
+.account-msg.error{color:var(--bad)}
+.account-pending{
+  margin:0 0 14px;padding:12px 14px;border-radius:13px;
+  border:1px solid rgba(255,176,46,.45);
+  background:rgba(255,176,46,.1);
+  color:var(--text);font-size:.92rem;line-height:1.55;
+}
+.account-actions{
+  display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;
+}
+.account-actions .btn-primary{flex:1 1 180px}
+.account-actions .btn-ghost{flex:1 1 140px}
+.account-forgot{
+  margin-top:10px;padding:8px 4px;border:0;background:none;
+  color:var(--accent);font-weight:700;text-decoration:underline;
+  text-underline-offset:3px;
+}
+.account-who{
+  margin:4px 0 2px;font-family:"Baloo 2",system-ui,sans-serif;
+  font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere;
+}
+.account-mail{margin:0;color:var(--muted);overflow-wrap:anywhere}
+.account-cloud{
+  margin:14px 0 0;padding:12px 14px;border-radius:13px;
+  border:1px solid var(--line);background:var(--surface-soft);
+  line-height:1.55;font-size:.94rem;
+}
+@media (prefers-reduced-motion:reduce){
+  .account-tabs button{transition:none}
+}
+.account-field[hidden],.account-hint[hidden],
+#accountSignedOut[hidden],#accountSignedIn[hidden],
+#accountRecovery[hidden],.account-pending[hidden],
+.account-forgot[hidden]{display:none}
+
+/* ============================================================
+ * 14 · CORRECCIONES VISUALES DE PRODUCCIÓN (QA móvil v57)
+ * ------------------------------------------------------------
+ * Carga sin óvalo negro ni logo recortado, inicio con título
+ * y planeta visibles, historia legible con «Saltar» claro,
+ * fila Lore/Origen/Tareas sin solapes, objetivo compacto,
+ * aviso nunca bajo el Mapa y cuenta/invitado explícito.
+ * ============================================================ */
+
+/* --- Carga: el sello no tapa la barra ni recorta el logo --- */
+.boot-studio{
+  z-index:2;padding-bottom:16dvh;
+  background:radial-gradient(ellipse 95% 75% at 50% 40%,
+    rgba(17,94,122,.88) 0%,rgba(6,52,74,.82) 48%,rgba(2,18,32,.66) 100%);
+}
+.boot-studio-logo{
+  overflow:visible;
+  -webkit-mask-image:none;mask-image:none;
+}
+.boot-studio-logo img{
+  width:min(68vw,320px);height:auto;border-radius:28px;
+  box-shadow:0 24px 70px rgba(0,0,0,.45);
+}
+.boot-art img{object-fit:contain;object-position:50% 36%}
+.boot-art::before{filter:blur(26px) brightness(.8) saturate(1.2)}
+.boot-scrim{
+  background:linear-gradient(180deg,rgba(1,4,13,.14),transparent 30%,
+    transparent 54%,rgba(1,4,13,.5) 80%,rgba(1,4,13,.86));
+}
+.boot-inner{z-index:6}
+@media (orientation:landscape){
+  .boot-studio-logo img{width:min(46vh,300px)}
+  .boot-studio{padding-bottom:10dvh}
+}
+
+/* --- Inicio: arte del planeta detrás, título siempre visible --- */
+.overlay{
+  background:linear-gradient(180deg,rgba(2,10,24,.10) 0%,
+    rgba(2,10,24,.34) 46%,rgba(2,10,24,.82) 100%);
+}
+.overlay .start-card{background:rgba(8,26,36,.9)}
+.overlay h2{color:#fff;text-shadow:0 3px 24px rgba(0,0,0,.65)}
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  .overlay{
+    align-items:stretch;justify-content:center;
+    background:
+      linear-gradient(180deg,rgba(2,10,24,.06) 0%,rgba(2,10,24,.42) 42%,
+        rgba(2,10,24,.9) 100%),
+      url(../img/mundo-vivo-keyart-vertical.webp) center 12%/cover no-repeat;
+  }
+  .overlay .start-card{
+    justify-content:flex-start;margin:0 auto;
+    background:rgba(8,26,36,.88);
+  }
+  .overlay h2{font-size:2.05rem}
+}
+
+/* --- Historia: escena luminosa y «Saltar» imposible de perder --- */
+.lore-screen{
+  background:radial-gradient(ellipse at 50% 38%,#173a63 0%,#0a1e3d 52%,#040b1e 100%);
+}
+.lore-canvas{filter:brightness(1.28) saturate(1.12)}
+.lore-grade{opacity:.42}
+.lore-vignette{
+  background:
+    linear-gradient(180deg,rgba(0,0,8,.18),transparent 22%,
+      transparent 64%,rgba(0,0,8,.5)),
+    radial-gradient(ellipse at center,transparent 58%,rgba(0,0,10,.34) 100%);
+}
+.lore-bar{height:clamp(18px,4vh,40px);background:rgba(0,0,8,.72)}
+.lore-top{z-index:20}
+.lore-skip{
+  opacity:1;min-height:46px;padding:10px 20px;
+  border:2px solid rgba(143,245,220,.9);
+  background:rgba(3,32,38,.92);color:#eafff8;
+  font-size:.95rem;box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.lore-bottom{z-index:20}
+
+/* --- «Más / Tu historia»: Lore · Origen · Tareas sin solape --- */
+.creation-route-head{flex-wrap:wrap}
+.lore-head-actions{
+  flex:1 1 100%;display:grid;gap:7px;
+  grid-template-columns:repeat(auto-fit,minmax(104px,1fr));
+}
+.lore-open-btn{
+  min-width:0;min-height:44px;padding:8px 10px;
+  white-space:normal;overflow:visible;text-overflow:clip;
+  text-align:center;line-height:1.2;
+}
+
+/* --- Cuenta: invitado y nube se dicen de frente --- */
+#overlayAccountLabel{max-width:none;overflow:visible;text-overflow:clip}
+.account-pending{
+  border:1px solid rgba(255,209,102,.65);
+  background:rgba(255,176,46,.13);color:#fff3d6;
+  font-weight:650;line-height:1.55;
+}
+
+/* --- La caída manda: ningún aviso la tapa ---
+   El aviso de cambio de modo («Modo Historia: elige tu
+   apariencia…») sobrevivía al materializarte y, con z-index
+   por encima de la cinemática, tapaba «Saltar la caída» y el
+   subtítulo «Caes como un haz de luz…». Durante la caída (y
+   su regreso) objetivo, inspector y aviso se retiran; el
+   botón de saltar y el subtítulo quedan por encima de todo
+   lo demás de la escena y siempre dentro de la pantalla. */
+body.arriving .toast,body.arrival-returning .toast,
+body.arriving .hint-chip,body.arrival-returning .hint-chip,
+body.arriving .inspector,body.arrival-returning .inspector{
+  opacity:0!important;visibility:hidden!important;
+  pointer-events:none!important;
+}
+.arrival .arr-skip{
+  z-index:6;max-width:calc(100% - 24px);
+  right:max(12px,env(safe-area-inset-right,0px));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.arrival .arr-caption{
+  z-index:5;max-width:min(92%,560px);
+  bottom:calc(var(--arr-bar,0px) + 14px +
+    max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+
+/* --- Objetivo compacto y aviso libre del Mapa (móvil) --- */
+@media (orientation:portrait) and (max-width:820px), (max-width:560px){
+  .hint-chip{
+    /* Solo manda el borde superior: con un bottom heredado de
+       otra media query la tarjeta se estiraría a pantalla
+       casi completa, como el modal oscuro de la captura. */
+    bottom:auto;height:auto;max-height:32dvh;
+    flex-wrap:nowrap;align-items:center;row-gap:0;column-gap:7px;
+    padding:7px 7px 7px 12px;border-radius:15px;
+  }
+  .hint-main{flex:1 1 auto;min-width:0}
+  .hint-eyebrow{font-size:.62rem;letter-spacing:.08em}
+  .hint-chip #hintText{
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    overflow:hidden;font-size:.86rem;line-height:1.28;
+  }
+  .hint-chip .hint-action{
+    flex:0 0 auto;min-height:38px;padding:7px 13px;
+  }
+  .hint-chip .hint-close{flex:0 0 auto;width:32px;height:32px}
+  .toast{
+    /* top:auto y height:auto en el MISMO bloque que bottom:
+       si un top de otra media query (p. ej. top:104px) se
+       combina con este bottom, el aviso se estira entre
+       ambos y aparece como un rectángulo oscuro gigante
+       tapando la caída. Y su z-index queda por debajo de la
+       cinemática de llegada (.arrival, z-index:12): libre
+       del Mapa (z-index:6) sin tapar nunca la escena. */
+    top:auto;height:auto;max-height:32dvh;
+    left:8px;right:8px;bottom:calc(104px + var(--safe-b));
+    max-width:none;z-index:8;transform:translateY(8px);
+    white-space:normal;overflow-wrap:break-word;line-height:1.4;
+  }
+  .toast.show{transform:none}
+  .inspector{top:auto;height:auto;max-height:32dvh}
+  .minimap-wrap{z-index:6}
+}
+#accountGuest[hidden],#accountIntro[hidden]{display:none}
