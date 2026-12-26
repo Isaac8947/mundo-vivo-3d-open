@@ -1,0 +1,1275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#06141b" />
+<meta name="description" content="Mundo Vivo 3D, de IML GAMES: eres un ser exiliado de una civilización Tipo IV, materializado en un planeta desnudo de un universo ya habitado por civilizaciones alienígenas previas. Crea tu vida desde cero, defiende tu único mundo y eleva tu civilización hasta el Tipo IV para reabrir el Umbral y volver a tu dimensión." />
+<link rel="icon" href="data:," />
+<title>Mundo Vivo 3D — Planeta y Sistema Solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- Cargador de modelos CC0 por edad (mv-20); si no carga, manda la arquitectura procedural -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<link rel="preload" as="image" href="assets/img/iml-games-logo.webp">
+<link rel="preload" as="image" href="assets/img/mundo-vivo-keyart-vertical.webp" media="(orientation: portrait)">
+<link rel="preload" as="image" href="assets/img/mundo-vivo-keyart-horizontal.webp" media="(orientation: landscape)">
+<link rel="stylesheet" href="assets/css/game.css">
+<link rel="stylesheet" href="assets/css/game-ux.css">
+</head>
+<body>
+<div class="shell" id="shell">
+
+<!-- ===== Zona de carga: logo de IML GAMES, arte del juego y barra =====
+     Secuencia: el sello del estudio entra con un destello, se retira y
+     el arte principal se revela a pantalla completa (recorte vertical u
+     horizontal según la orientación) con la barra de carga encima. -->
+<div class="boot-screen" id="bootScreen" role="status" aria-label="Cargando Mundo Vivo 3D">
+  <picture class="boot-art" aria-hidden="true">
+    <source media="(orientation: landscape)" srcset="assets/img/mundo-vivo-keyart-horizontal.webp">
+    <img src="assets/img/mundo-vivo-keyart-vertical.webp" alt="" fetchpriority="high" decoding="async">
+  </picture>
+  <div class="boot-scrim" aria-hidden="true"></div>
+  <div class="boot-studio" aria-hidden="true">
+    <div class="boot-studio-logo">
+      <img src="assets/img/iml-games-logo.webp" alt="" fetchpriority="high" decoding="async">
+    </div>
+    <p class="boot-studio-word">presenta</p>
+  </div>
+  <div class="boot-inner">
+    <h1 class="sr-only" data-no-i18n>Mundo Vivo 3D</h1>
+    <div class="boot-load">
+      <img class="boot-emblem" src="assets/img/mundo-vivo-emblema.webp" alt="" aria-hidden="true" decoding="async">
+      <div class="boot-load-main">
+        <p class="boot-status"><span id="bootStatus">Despertando el planeta…</span> <span class="boot-pct" id="bootPct"></span></p>
+        <div class="boot-bar" id="bootBar" role="progressbar" aria-label="Progreso de carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12">
+          <div class="boot-fill" id="bootFill"></div>
+        </div>
+        <p class="boot-tag">Un dios exiliado busca volver a casa · <strong>IML GAMES</strong></p>
+      </div>
+    </div>
+    <p class="boot-tip" id="bootTip">Consejo: al crear vida, créate a ti primero. El Primero será tu viva imagen en el mundo.</p>
+  </div>
+</div>
+<script src="assets/js/arranque/mv-00-boot.js"></script>
+
+<!-- ===== Lore: cinemática de origen del exiliado Tipo IV ===== -->
+<section class="lore-screen" id="loreScreen" data-shot="1" role="dialog" aria-modal="true"
+  aria-labelledby="loreTitle" aria-describedby="loreNarration" hidden>
+  <div class="lore-scene" aria-hidden="true">
+    <canvas class="lore-canvas" id="loreCanvas"></canvas>
+    <div class="lore-grade"></div>
+    <div class="lore-leak"></div>
+    <div class="lore-vignette"></div>
+    <div class="lore-flash" id="loreFlash"></div>
+    <div class="lore-grain"></div>
+    <div class="lore-bar top"></div>
+    <div class="lore-bar bottom"></div>
+  </div>
+
+  <div class="lore-top">
+    <h2 class="sr-only" id="loreTitle">El exiliado Tipo IV</h2>
+    <button type="button" class="lore-skip" id="loreSkipBtn">Saltar ›</button>
+  </div>
+
+  <div class="lore-final" aria-hidden="true">
+    <p>Tu objetivo</p>
+    <h3>Alcanza el Tipo IV.<br>Abre el Umbral. Vuelve a casa.</h3>
+    <div class="lore-game-title" data-no-i18n>Mundo <span>Vivo</span> 3D</div>
+    <p class="lore-credit">Un juego de <strong>IML GAMES</strong></p>
+  </div>
+
+  <div class="lore-bottom">
+    <div class="lore-subtitle">
+      <p class="lore-speaker">Nara · Voz del Umbral</p>
+      <p class="lore-narration" id="loreNarration" aria-live="polite"></p>
+    </div>
+    <div class="lore-controls">
+      <button type="button" class="lore-control primary" id="lorePrimaryBtn" hidden>Elegir mi mundo</button>
+    </div>
+  </div>
+
+</section>
+
+<div class="app" id="app">
+
+  <!-- ===== Barra superior: estado del planeta y tiempo ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6s1.2-6.2 3.6-8.6z"/></svg>
+      </div>
+      <div>
+        <h1 data-no-i18n>Mundo <span class="vivo">Vivo</span> <span class="d3">3D</span></h1>
+        <p><strong id="eraVal">Planeta joven</strong> · Año <span id="yearVal">1</span></p>
+      </div>
+    </div>
+
+    <div class="top-stats" aria-label="Estado del planeta">
+      <div class="chip faith" id="faithChip" title="Fe divina: la base de la economía, y se gana jugando de forma justa. Sin población ni ciudades manda la resonancia del ancla (hasta 90): moldear tu hogar unos minutos basta para tu primera tribu. Con pueblo, tu gente produce fe cada minuto y tus actos te devuelven parte de lo que cuestan; ser bueno (bendecir, paz, escuchar oraciones) o malo (miedo y castigo) hace rendir aún más, y tu estilo se recuerda. Los precios no cambian: la Tienda del Umbral vende paquetes de fe como acelerador para crear a lo grande ya, nunca como obligación. Mira tu balanza y tu ritmo en Evolución.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></svg>
+        <div class="c-text">
+          <span class="c-label">Fe · tu energía</span>
+          <span class="c-value"><span id="faithVal">80</span><span style="color:var(--faint);font-size:.78em"> <span class="faith-max-wrap">/ <span id="faithMax">140</span></span> · <span id="faithRate">+0,00/s</span></span></span>
+          <div class="faith-bar"><div class="faith-fill" id="faithFill"></div></div>
+        </div>
+      </div>
+      <div class="chip clock" title="Hora y estación en el centro de tu vista">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3 2"/></svg>
+        <div class="c-text"><span class="c-label">Hora · Estación</span><span class="c-value" id="clockVal">12:00</span></div>
+      </div>
+      <div class="chip" title="Habitantes en las ciudades">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.9c2.2.2 3.7 1.9 4.1 4.6"/></svg>
+        <div class="c-text"><span class="c-label">Población</span><span class="c-value" id="popVal">0</span></div>
+      </div>
+      <div class="chip" title="Ciudades fundadas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V9h6v12M10 21V4h7v17M17 21v-8h4v8"/><path d="M2.5 21h19"/></svg>
+        <div class="c-text"><span class="c-label">Ciudades</span><span class="c-value" id="cityVal">0</span></div>
+      </div>
+      <div class="chip animals" title="Animales vivos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="8" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="17" cy="8" r="1.8"/><path d="M12 11c3.4 0 6 2.6 6 5.2 0 2-1.7 3.3-3.8 3-1.4-.2-3-.2-4.4 0C7.7 19.5 6 18.2 6 16.2 6 13.6 8.6 11 12 11z"/></svg>
+        <div class="c-text"><span class="c-label">Animales</span><span class="c-value" id="animalVal">0</span></div>
+      </div>
+      <div class="chip land" title="Superficie de tierra y temperatura media">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 9 8l4 6 3-4 5 9z"/></svg>
+        <div class="c-text"><span class="c-label">Tierra · Temp.</span><span class="c-value" id="landVal">—</span></div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="speed-group" role="group" aria-label="Velocidad del tiempo">
+        <button type="button" id="pauseBtn" aria-pressed="false" aria-label="Pausar el tiempo" title="Pausar / reanudar (Espacio)">❚❚</button>
+        <button type="button" data-speed="1" aria-pressed="true" title="Velocidad normal">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false" title="Doble velocidad">2×</button>
+        <button type="button" data-speed="4" aria-pressed="false" title="Cuádruple velocidad">4×</button>
+      </div>
+      <button class="icon-btn hide-mobile" id="soundBtn" type="button" aria-label="Silenciar el sonido" aria-pressed="false" title="Sonido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-waves" d="M18.2 6a9 9 0 0 1 0 12"/></svg>
+      </button>
+      <button class="icon-btn hide-mobile" id="helpBtn" type="button" aria-label="Cómo jugar" title="Cómo jugar (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.6V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+      </button>
+      <button class="new-btn guide-btn" id="guideBtn" type="button" aria-label="Guía: lista de tareas, crear vida, El Primero, taller y códice" title="Guía y lista de tareas (L)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2.2-5z"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+        <span class="new-label">Guía</span>
+      </button>
+      <button class="new-btn reports-btn" id="reportsBtn" type="button" aria-label="Reportes de Nara: informes, mensajes, encargos e inversión" title="Reportes de Nara (N)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>
+        <span class="new-label">Reportes</span>
+        <span class="reports-badge" id="reportsBadge" hidden aria-hidden="true">0</span>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Opciones" title="Opciones (O)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="new-btn" id="systemBtn" type="button" aria-pressed="false" aria-label="Ver el sistema solar" title="Sistema solar con semilla única (G)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="19.6" cy="8.6" r="1.7" fill="currentColor" stroke="none"/></svg>
+        <span class="new-label" id="systemBtnLabel">Sistema solar</span>
+      </button>
+      <button class="new-btn" id="newBtn" type="button" aria-label="Nuevo universo" title="Cerrar este universo y empezar otro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="new-label" id="newBtnLabel">Nuevo universo</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Planeta 3D ===== -->
+  <main class="stage-wrap">
+    <section class="stage exploring" id="stage" aria-label="Tu planeta en 3D">
+      <canvas id="gl" aria-label="Planeta 3D interactivo. Arrastra para girarlo, usa la rueda o pellizca para acercarte desde el planeta entero hasta una criatura, y elige un poder para moldear el terreno."></canvas>
+
+      <div class="stage-badges">
+        <div class="badge" id="scaleBadge">Vista planetaria · <strong>zoom ×1.0</strong></div>
+        <div class="badge lod" id="lodBadge">LOD adaptativo</div>
+        <div class="badge fps" id="fpsBadge"><strong>60</strong> FPS · calidad adaptativa</div>
+      </div>
+
+      <div class="zoom-ctl" role="group" aria-label="Cámara y panel">
+        <button type="button" id="zoomInBtn" aria-label="Acercar" title="Acercar (+)">+</button>
+        <button type="button" id="zoomOutBtn" aria-label="Alejar" title="Alejar (−)">−</button>
+        <button type="button" id="rotateBtn" aria-label="Rotación automática" aria-pressed="true" title="Rotación automática (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>
+        </button>
+        <button type="button" id="panelBtn" aria-label="Panel del mundo" aria-pressed="false" title="Panel del mundo (P)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+      </div>
+
+      <div class="hint-chip" id="hintChip" role="status" aria-label="Tu objetivo y el siguiente paso" title="Toca para ver el objetivo completo">
+        <div class="hint-main">
+          <span class="hint-eyebrow" id="hintEyebrow">Tu objetivo: volver a casa</span>
+          <span id="hintText"></span>
+          <span class="hint-progress" id="hintProgress" hidden aria-hidden="true"><i id="hintProgressFill"></i></span>
+        </div>
+        <button type="button" class="hint-action" id="hintAction">Hacerlo</button>
+        <button type="button" class="hint-close" id="hintClose" aria-label="Ocultar el objetivo por ahora">✕</button>
+      </div>
+
+      <div class="toast" id="toast" aria-hidden="true"></div>
+
+      <!-- Cinemática del portal: llega el Destructor (mv-28) -->
+      <div class="portal-cine" id="portalCine" hidden
+        aria-label="Cinemática: se abre un portal y llega el Destructor con cientos de naves guerreras">
+        <div class="portal-vignette" aria-hidden="true"></div>
+        <div class="portal-flash" id="portalFlash" aria-hidden="true"></div>
+        <div class="portal-bar top" aria-hidden="true"></div>
+        <div class="portal-bar bottom" aria-hidden="true"></div>
+        <div class="portal-namecard" aria-hidden="true">
+          <div class="portal-name-kicker">De otra galaxia</div>
+          <div class="portal-name">EL DESTRUCTOR</div>
+          <div class="portal-name-sub">cientos de naves guerreras</div>
+        </div>
+        <p class="portal-caption" id="portalCaption" role="status"></p>
+        <button type="button" class="portal-skip" id="portalSkip">Saltar ›</button>
+      </div>
+
+      <!-- Batalla de invasión (mv-29): primero la animación de
+           llegada, sin avisos encima; luego esta píldora pequeña
+           con el contador. El detalle solo se abre al tocarla
+           (o unos segundos al empezar y en los avisos finales). -->
+      <div class="battle-hud" id="battleHud" hidden role="status"
+        aria-label="Batalla de invasión: destruye la flota en cinco minutos o su rayo principal lo destruirá todo">
+        <button type="button" class="battle-toggle" id="battleToggle"
+          aria-expanded="false" aria-controls="battleDetails"
+          title="Ver u ocultar el detalle de la batalla">
+          <span class="battle-title" id="battleTitle">⚠ Invasión</span>
+          <span class="battle-clock" id="battleClock">5:00</span>
+          <span class="battle-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="battle-bar" aria-hidden="true"><i id="battleFleetFill"></i></div>
+        <div class="battle-details" id="battleDetails">
+          <div class="battle-meta">
+            <span id="battleShips"></span>
+            <span id="battleCities"></span>
+          </div>
+          <p class="battle-msg" id="battleMsg"></p>
+        </div>
+      </div>
+
+      <div class="benchmark-pill" id="benchmarkPill" hidden role="status" aria-live="polite">
+        <span id="benchmarkPillText"></span>
+        <button type="button" id="benchmarkPillAction">Cancelar</button>
+        <button type="button" id="benchmarkPillClose" aria-label="Cerrar benchmark">✕</button>
+      </div>
+
+      <div class="inspector" id="inspector" role="status" aria-live="polite" hidden>
+        <span id="inspectorText"></span>
+        <button type="button" class="inspector-close" id="inspectorClose" aria-label="Cerrar información">✕</button>
+      </div>
+
+      <!-- Oración de un ciudadano bueno: pide algo exacto y tú decides -->
+      <button type="button" class="prayer-pin" id="prayerPin" hidden
+        aria-label="Aquí reza un ciudadano. Toca para verle"
+        title="Aquí reza · toca para verle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7z"/><path d="M12 19.5v1.8"/></svg>
+      </button>
+      <aside class="prayer-card" id="prayerCard" role="dialog" aria-live="polite"
+        aria-label="Oración de un ciudadano" hidden>
+        <div class="prayer-head">
+          <span class="prayer-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6 5.6 1.4-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>
+          </span>
+          <div class="prayer-head-text">
+            <span class="prayer-kicker">Una oración de tu pueblo</span>
+            <strong id="prayerTitle"></strong>
+            <small id="prayerWho"></small>
+          </div>
+          <button type="button" class="prayer-collapse" id="prayerCollapse"
+            aria-label="Apartar la oración por ahora" title="Apartarla por ahora">–</button>
+        </div>
+        <blockquote class="prayer-quote" id="prayerQuote"></blockquote>
+        <p class="prayer-effect" id="prayerEffect"></p>
+        <div class="prayer-time" aria-hidden="true"><i id="prayerTimeFill"></i></div>
+        <div class="prayer-actions">
+          <button type="button" class="prayer-help" id="prayerHelp">Ayudar</button>
+          <button type="button" class="prayer-view" id="prayerView"
+            title="Volar hasta quien reza">Ver</button>
+          <button type="button" class="prayer-refuse" id="prayerRefuse">Ahora no</button>
+        </div>
+        <p class="prayer-note" id="prayerNote"></p>
+      </aside>
+      <button type="button" class="prayer-pill" id="prayerPill" hidden
+        aria-label="Abrir la oración apartada">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 4.8 4.8 1.7-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7z"/></svg>
+        <span id="prayerPillText"></span>
+      </button>
+
+      <!-- Colonia del Destructor (mv-30): sin civilización te
+           coloniza; después luchas contra ellos o haces las paces -->
+      <aside class="colony-card" id="colonyCard" role="dialog"
+        aria-live="polite" aria-label="Colonia del Destructor" hidden>
+        <div class="colony-head">
+          <span class="colony-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13 5 21M12 13l7 8"/><circle cx="12" cy="8" r="4.2"/><path d="M12 3.8V2M8.6 5.4 7.2 4M15.4 5.4l1.4-1.4"/></svg>
+          </span>
+          <div class="colony-head-text">
+            <span class="colony-kicker">Colonia del Destructor</span>
+            <strong id="colonyTitle"></strong>
+            <small id="colonyWho"></small>
+          </div>
+          <button type="button" class="colony-collapse" id="colonyCollapse"
+            aria-label="Apartar la tarjeta de la colonia por ahora"
+            title="Apartarla por ahora">–</button>
+        </div>
+        <blockquote class="colony-quote" id="colonyQuote"></blockquote>
+        <p class="colony-effect" id="colonyEffect"></p>
+        <div class="colony-actions">
+          <button type="button" class="colony-peace" id="colonyPeace">Hacer las paces</button>
+          <button type="button" class="colony-war" id="colonyWar">Declarar la guerra</button>
+          <button type="button" class="colony-accept" id="colonyAccept">Pagar tributo</button>
+          <button type="button" class="colony-view" id="colonyView"
+            title="Volar hasta la colonia">Ver</button>
+        </div>
+      </aside>
+
+      <!-- Ficha completa del territorio tocado: bandera, presidente,
+           ciudadanos, tecnologia, ejercito y todo el pais -->
+      <aside class="territory-card" id="territoryCard" role="dialog"
+        aria-label="Ficha completa del territorio" hidden>
+        <button type="button" class="territory-close" id="territoryClose"
+          aria-label="Cerrar la ficha del territorio">✕</button>
+        <div class="territory-body" id="territoryBody"></div>
+      </aside>
+
+      <div class="minimap-wrap" id="minimapWrap">
+        <canvas id="minimap" width="392" height="196" aria-label="Minimapa. Toca un punto para volar hasta allí en el planeta 3D."></canvas>
+        <div class="minimap-label">MINIMAPA · TÚ ESTÁS SEÑALADO EN DORADO</div>
+      </div>
+
+      <!-- El Primero, siempre señalado: etiqueta que lo sigue y botón fijo -->
+      <button type="button" class="first-pin" id="firstPin" hidden
+        aria-label="Tú estás aquí: El Primero. Toca para volar hasta él"
+        title="Tú estás aquí · toca para localizarte">
+        <span class="pin-dot" aria-hidden="true"></span><span id="firstPinLabel">TÚ</span><span class="pin-arrow" id="firstPinArrow" aria-hidden="true">➤</span>
+      </button>
+      <button type="button" class="first-locator" id="firstLocator" hidden aria-pressed="false"
+        aria-label="Localizarme: volar hasta El Primero, tu viva imagen en el planeta"
+        title="Localizarme siempre (tecla Y): vuelas hasta El Primero y lo sigues">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+        <span class="fl-text"><strong id="firstLocatorName">TÚ · El Primero</strong><small id="firstLocatorState">Localizarme</small></span>
+      </button>
+
+      <div class="sys-ui" id="sysUI" hidden>
+        <div class="sys-flash" id="sysFlash" aria-hidden="true"></div>
+        <div id="sysLabels" aria-label="Etiquetas del sistema"></div>
+
+        <header class="sys-card sys-top" aria-label="Controles del sistema solar">
+          <div class="sys-title">
+            <h2 id="sysName">Sistema</h2>
+            <p class="sys-star" id="sysStar"></p>
+          </div>
+          <div class="sys-views" role="group" aria-label="Vistas del espacio">
+            <button type="button" data-sysview="sistema" aria-pressed="true" title="Ver todo el sistema, encuadrado en el espacio libre">Sistema</button>
+            <button type="button" data-sysview="cenital" aria-pressed="false" title="Ver las órbitas desde arriba">Cenital</button>
+            <button type="button" data-sysview="sol" aria-pressed="false" title="Acercarse a la estrella">Sol</button>
+            <button type="button" data-sysview="seguir" aria-pressed="false" title="Seguir el planeta seleccionado">Seguir</button>
+          </div>
+          <div class="sys-top-actions">
+            <button type="button" class="sys-btn amber" id="sysEventBtn" title="Observar un fenómeno natural del cosmos; no puedes interferir en otros mundos" aria-label="Observar un fenómeno natural del cosmos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+              <span class="btn-text">Cosmos</span>
+            </button>
+            <button type="button" class="sys-btn primary" id="sysNewBtn" title="Cerrar este universo y empezar otro: en Historia caerás al azar; en Solitario y Creativo elegirás preferencia" aria-label="Empezar un universo nuevo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.5" ry="4.1" transform="rotate(-18 12 12)"/><path d="M19 3v5M16.5 5.5h5"/></svg>
+              <span class="btn-text">Nuevo</span>
+            </button>
+            <button type="button" class="sys-btn sys-icon-btn" id="sysLabelsBtn" aria-pressed="true" title="Mostrar u ocultar nombres" aria-label="Mostrar u ocultar nombres">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button type="button" class="sys-btn sys-icon-btn" id="sysMenuBtn" aria-expanded="false" aria-controls="sysDrawer" title="Semilla, reglas, red interplanetaria y crónica (M)" aria-label="Abrir semilla, reglas, red interplanetaria y crónica">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+            </button>
+            <button type="button" class="sys-btn sys-icon-btn" id="sysHideBtn" title="Ocultar la interfaz y ver solo el sistema (U)" aria-label="Ocultar la interfaz">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="sys-card sys-drawer" id="sysDrawer" aria-label="Semilla, reglas y crónica galáctica" aria-hidden="true">
+          <div class="sys-drawer-head">
+            <div>
+              <h3>Semilla, reglas y red interplanetaria</h3>
+              <p>La semilla es fija <strong>dentro de este universo</strong>: no muta mientras juegas. Cambiarla —solo en Solitario y Creativo— cierra este universo y crea otro; en Historia ni se elige ni se busca, solo puedes abandonar el exilio y caer al azar en uno nuevo. Eres el dios de <strong>un solo planeta</strong>: en tu mundo creas e intervienes; los demás evolucionan solos y solo puedes observarlos, copiar su tecnología con paciencia y defender el tuyo.</p>
+            </div>
+            <button type="button" class="sys-close" id="sysDrawerClose" aria-label="Cerrar semilla y reglas">✕</button>
+          </div>
+          <div class="seed-row">
+            <label for="sysSeedInput">Semilla del sistema</label>
+            <input id="sysSeedInput" type="text" autocomplete="off" spellcheck="false"
+              aria-label="Semilla del sistema: escribe una para recrear ese sistema exacto" />
+            <button type="button" class="sys-btn" id="sysSeedGo" title="Recrear el sistema de esta semilla">Ir</button>
+            <button type="button" class="sys-btn" id="sysCopyBtn" title="Copiar la semilla">Copiar</button>
+          </div>
+          <div class="sys-rules" id="sysRules" aria-label="Reglas cumplidas por esta semilla"></div>
+          <div class="faith-economy divine-program sys-program" id="sysProgram" aria-label="Programa de observación, copia, minería y defensa"></div>
+          <div class="sys-advisor" id="sysAdvisor" aria-label="Informe breve de tu consejera"></div>
+          <div class="sys-inter" id="sysInter" aria-label="Red interplanetaria: especies, relaciones y proyectos conjuntos"></div>
+          <h4 class="sys-log-title">Crónica galáctica</h4>
+          <ul class="sys-log" id="sysLog" aria-label="Crónica galáctica"></ul>
+        </section>
+
+        <div class="sys-banner" id="sysBanner" role="status" hidden></div>
+        <nav class="sys-planets" id="sysPlanets" aria-label="Planetas por órbita, del interior al exterior"></nav>
+        <section class="sys-card sys-selected" id="sysSelected" aria-label="Planeta seleccionado"></section>
+        <section class="sys-card sys-detail" id="sysDetail" aria-label="Detalle del planeta seleccionado" aria-hidden="true"></section>
+        <button type="button" class="sys-btn sys-show-ui" id="sysShowBtn" hidden title="Mostrar la interfaz (U)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.8"/></svg>
+          Interfaz
+        </button>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="start-card">
+          <div class="start-main">
+            <p class="kicker">Simulador de dios · Un solo planeta</p>
+            <h2 aria-label="Mundo Vivo 3D" data-no-i18n>Mundo <span class="vivo">Vivo</span> <span class="d3">3D</span></h2>
+            <p class="start-tag">Un dios exiliado busca volver a casa</p>
+            <p class="lede"><span class="lede-main">Caíste en un planeta <strong>sin vida</strong> de un universo <strong>ya habitado</strong>: las civilizaciones vecinas existían antes de ti. Crea tu vida y eleva tu civilización al <strong>Tipo IV</strong> para volver a casa.</span></p>
+            <div class="goal-strip" aria-label="Tu objetivo en tres pasos">
+              <div class="goal-step"><span class="goal-num">Paso 1</span><span class="goal-what">Crea vida</span></div>
+              <span class="goal-arrow" aria-hidden="true">→</span>
+              <div class="goal-step"><span class="goal-num">Paso 2</span><span class="goal-what">Funda ciudades</span></div>
+              <span class="goal-arrow" aria-hidden="true">→</span>
+              <div class="goal-step final"><span class="goal-num">Meta</span><span class="goal-what">Tipo IV · vuelve a casa</span></div>
+            </div>
+            <div class="start-label label-mode">Modo de juego</div>
+            <div class="overlay-modes" role="group" aria-label="Modo de juego">
+              <button type="button" data-mode-switch="historia" class="on" aria-pressed="true"><strong>Historia</strong><span>Caída al azar</span></button>
+              <button type="button" data-mode-switch="solitario" aria-pressed="false"><strong>Solitario</strong><span>Elige tu mundo</span></button>
+              <button type="button" data-mode-switch="creativo" aria-pressed="false"><strong>Creativo ∞</strong><span>Elige · todo ∞</span></button>
+            </div>
+            <p class="mode-desc" id="modeDesc" role="status">No eliges el planeta ni sus biomas: apareces al azar. Solo tu apariencia es tuya al materializarte.</p>
+            <button class="play-btn" id="startBtn" type="button">Materializarme al azar</button>
+            <div class="overlay-secondary overlay-utilities">
+              <button class="ghost-btn" id="overlaySystemBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="19.6" cy="8.6" r="1.7" fill="currentColor" stroke="none"/></svg>
+                <span id="overlaySystemLabel">Sistema solar</span>
+              </button>
+              <button class="ghost-btn" id="overlayGuideBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2.2-5z"/></svg>
+                Guía
+              </button>
+              <button class="ghost-btn" id="overlayHelpBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.6V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+                Cómo jugar
+              </button>
+              <button class="ghost-btn" id="overlaySettingsBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+                Opciones
+              </button>
+              <button class="ghost-btn" id="overlayAccountBtn" type="button" aria-label="Cuenta: entrar o crear cuenta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/></svg>
+                <span id="overlayAccountLabel">Invitado</span>
+              </button>
+            </div>
+            <p class="start-credit">Un juego de <strong>IML GAMES</strong> · Música: «El Umbral en calma»</p>
+          </div>
+          <div class="start-side">
+            <div class="start-label label-planet" id="planetLabel">Tu materialización</div>
+            <div class="story-fate" id="storyFate">
+              <div class="story-fate-head">
+                <div class="fate-orb" aria-hidden="true">?</div>
+                <div>
+                  <h3>Tu caída es al azar</h3>
+                  <p>En Historia no eliges el planeta: solo <strong>tu apariencia</strong>. El mundo se revela al despertar.</p>
+                </div>
+              </div>
+              <div class="fate-unknowns" aria-label="Lo que no se elige en Historia">
+                <span>Planeta · ?</span><span>Biomas · ?</span><span>Clima · ?</span><span>Océanos · ?</span>
+              </div>
+              <div class="fate-actions">
+                <button type="button" class="fate-appearance" id="overlayAppearanceBtn">Elegir mi apariencia</button>
+                <button type="button" class="fate-first" id="overlayFirstBtn">Crear a El Primero</button>
+              </div>
+              <p class="appearance-status" id="appearanceStatus" role="status">Todavía no elegiste tu apariencia: es tu única elección antes de caer.</p>
+            </div>
+            <div class="world-grid" id="worldGrid" role="group" aria-label="Preferencia de tipo de planeta" hidden>
+              <button type="button" data-world="equilibrado" aria-pressed="true"><span class="w-name">Equilibrado</span><span class="w-trait">Continentes y océanos</span></button>
+              <button type="button" data-world="archipielago" aria-pressed="false"><span class="w-name">Archipiélago</span><span class="w-trait">Islas y mares cálidos</span></button>
+              <button type="button" data-world="supercontinente" aria-pressed="false"><span class="w-name">Supercontinente</span><span class="w-trait">Una sola masa de tierra</span></button>
+              <button type="button" data-world="oceanico" aria-pressed="false"><span class="w-name">Oceánico</span><span class="w-trait">Casi todo agua</span></button>
+              <button type="button" data-world="volcanico" aria-pressed="false"><span class="w-name">Volcánico</span><span class="w-trait">Cordilleras y tierra joven</span></button>
+              <button type="button" data-world="glacial" aria-pressed="false"><span class="w-name">Glacial</span><span class="w-trait">Frío, hielo y tundra</span></button>
+              <button type="button" data-world="desertico" aria-pressed="false"><span class="w-name">Desértico</span><span class="w-trait">Calor y poca lluvia</span></button>
+            </div>
+            <p class="planet-note" id="planetNote" hidden></p>
+            <div class="creation-route" data-fold="Tu historia" data-fold-hint="Lore, cinemática y tareas">
+              <div class="creation-route-head">
+                <div class="start-label">Tu historia</div>
+                <div class="lore-head-actions">
+                  <button class="lore-open-btn hub" id="overlayLoreHubBtn" type="button" aria-label="Leer el lore central: la historia completa del exiliado Tipo IV">Lore</button>
+                  <button class="lore-open-btn" id="overlayLoreBtn" type="button" aria-label="Ver la cinemática de origen de 15 segundos">▶ Origen · 15 s</button>
+                  <button class="lore-open-btn" id="overlayTasksBtn" type="button" aria-label="Ver la lista de tareas para crear vida">Tareas</button>
+                </div>
+              </div>
+            </div>
+            <div class="hint-keys" id="hintKeys">Arrastrar: girar · Rueda / pellizco: zoom · Clic derecho: girar con cualquier poder · Espacio: pausa</div>
+          </div>
+        </div>
+      </div>
+      <!-- La caída: el portal se abre y caes como un haz de luz -->
+      <div class="arrival" id="arrivalScreen" hidden role="dialog" aria-modal="true"
+        aria-label="Tu llegada: el portal se abre sobre tu planeta y caes como un haz de luz">
+        <div class="arr-scene" aria-hidden="true">
+          <div class="arr-vignette"></div>
+          <div class="arr-portal">
+            <div class="arr-ring outer"></div>
+            <div class="arr-ring mid"></div>
+            <div class="arr-ring inner"></div>
+            <div class="arr-core"></div>
+          </div>
+          <div class="arr-beam"></div>
+          <svg class="arr-bolt" viewBox="0 0 190 300" preserveAspectRatio="none" aria-hidden="true">
+            <path class="bolt-main" d="M98 0 L82 58 L104 62 L78 128 L100 132 L74 198 L96 202 L88 300"/>
+            <path class="bolt-branch" d="M82 58 L48 96 L66 100 L38 142"/>
+            <path class="bolt-branch" d="M100 132 L136 162 L118 168 L148 208"/>
+            <path class="bolt-branch" d="M78 128 L44 168"/>
+          </svg>
+          <div class="arr-beam-head" id="arrivalBeamHead"></div>
+          <div class="arr-impact"></div>
+          <div class="arr-impact second"></div>
+          <div id="arrivalSparks"></div>
+          <div id="arrivalStreaks"></div>
+          <div class="arr-flash"></div>
+        </div>
+        <div class="arr-grain" aria-hidden="true"></div>
+        <div class="arr-bar top" aria-hidden="true"></div>
+        <div class="arr-bar bottom" aria-hidden="true"></div>
+        <div class="arr-namecard" id="arrivalNamecard" aria-hidden="true">
+          <div class="arr-name-kicker">El Primero · tú</div>
+          <div class="arr-name" id="arrivalName">El Primero</div>
+          <div class="arr-epithet" id="arrivalEpithet">el que despertó primero</div>
+        </div>
+        <p class="arr-caption" id="arrivalCaption" role="status"></p>
+        <button type="button" class="arr-skip" id="arrivalSkip">Saltar la caída</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Panel del mundo ===== -->
+  <aside class="panel" id="panel" aria-label="Panel del mundo">
+    <div class="panel-inner">
+      <div class="panel-head">
+        <div class="panel-tabs" role="tablist" aria-label="Secciones del panel">
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="mundo" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6s1.2-6.2 3.6-8.6z"/></svg>
+            Mundo
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="guia" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m15.4 8.6-2.1 4.9-4.7 1.9 2.1-4.9z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/></svg>
+            Guía
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="reportes" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>
+            Reportes
+            <span class="tab-badge" id="reportsTabBadge" hidden aria-hidden="true">0</span>
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="evolucion" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 3c0 6 8 6 8 12M16 3c0 6-8 6-8 12M8.6 6.5h6.8M8.6 17.5h6.8M9.8 12h4.4"/></svg>
+            Evolución
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="naciones" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>
+            Naciones
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="objetivos" aria-selected="false" title="Capítulos con objetivos y árbol de tecnología (C)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/><path d="m9.5 8 1.8 1.8L15 6.2"/></svg>
+            <span id="objectivesTabLabel">Capítulos</span>
+          </button>
+          <button type="button" class="panel-tab" role="tab" data-pane-btn="cronica" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/></svg>
+            Crónica
+          </button>
+        </div>
+        <button type="button" class="panel-close" id="panelClose" aria-label="Cerrar panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <section class="pane" data-pane="mundo" aria-label="Controles del planeta">
+          <h2>El planeta</h2>
+          <p class="pane-intro" id="planetPaneIntro">Ajusta las leyes de tu único mundo. Todo reacciona solo: costas, biomas, cosechas y naciones. En un planeta ajeno estos controles se bloquean: solo observas.</p>
+          <p class="planet-law-lock" id="planetLawLock" hidden>🔒 Las leyes del planeta (nivel del mar, temperatura y lluvias) duermen con tu resonancia: despiertan al despertar el planeta —7% de tierra verde o 6% de océano vivo—, junto a Lluvia. Hasta entonces solo tienes tus 3 habilidades.</p>
+          <div class="planet-ctl">
+            <label for="seaLevel">Nivel del mar <output id="seaOut">0 m</output></label>
+            <input type="range" id="seaLevel" min="-0.16" max="0.26" step="0.005" value="0">
+            <p>Sube el océano e inunda las costas, o baja el mar y une continentes.</p>
+          </div>
+          <div class="planet-ctl">
+            <label for="globalTemp">Temperatura global <output id="tempOut">16°</output></label>
+            <input type="range" id="globalTemp" min="-8" max="34" step="0.5" value="16">
+            <p>Frío: crecen los casquetes polares. Calor: los desiertos avanzan.</p>
+          </div>
+          <div class="planet-ctl">
+            <label for="rainfall">Lluvias <output id="rainOut">Normal</output></label>
+            <input type="range" id="rainfall" min="0.2" max="2.2" step="0.1" value="1">
+            <p>Cuánta humedad reciben los continentes y cuántas tormentas nacen.</p>
+          </div>
+
+          <div class="set-row">
+            <div class="set-text"><h4>Mapa político y zonas urbanas</h4><p>Todo el territorio de cada país va de su color, dividido por el tono de cada ciudad y con sus límites marcados, como en un atlas. Toca un territorio para ver su ficha completa: bandera, presidente, ciudadanos, tecnología y ejército.</p></div>
+            <button type="button" class="switch" id="bordersBtn" role="switch" aria-checked="true" aria-label="Fronteras y zonas urbanas"><span class="knob"></span></button>
+          </div>
+          <div class="set-row col">
+            <div class="set-text"><h4>Velocidad del día y la noche</h4><p>Qué tan rápido recorre el sol el planeta y cambian las rutinas.</p></div>
+            <div class="seg" role="group" aria-label="Velocidad del día y la noche">
+              <button type="button" data-day="0.45" aria-pressed="false">Lento</button>
+              <button type="button" data-day="1" aria-pressed="true">Normal</button>
+              <button type="button" data-day="2.6" aria-pressed="false">Rápido</button>
+            </div>
+          </div>
+
+          <div class="side-actions">
+            <button type="button" id="photoBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>
+              Foto del planeta
+            </button>
+            <button type="button" id="randomBtn" title="En Historia: nueva caída al azar. En Solitario y Creativo sin universo nacido: preferencia al azar; con universo, empezar otro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/></svg>
+              <span id="randomBtnLabel">Nueva caída</span>
+            </button>
+          </div>
+
+          <div class="climate-box">
+            <h3>Clima y eventos</h3>
+            <p class="climate-now" id="climateNow">El cielo está tranquilo. Cuando nazcan huracanes, nevadas, guerras o accidentes de tráfico, aquí verás qué está pasando y a quién afecta.</p>
+          </div>
+
+          <div class="climate-box" id="riosResumen" aria-label="Ríos, lagos y agua dulce de tu planeta">
+            <h3>Ríos y agua dulce</h3>
+            <p>Los ríos nacen en las alturas, riegan su ribera fértil y desembocan en deltas; y tú creas los tuyos en Terreno con <strong>Crear río</strong> y <strong>Crear lago</strong>, arrastrando sobre la tierra. Toca uno para ver su nombre.</p>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="guia" aria-label="Guía: lore central, lista de tareas, crear vida, El Primero, taller de especies y códice" hidden>
+          <h2>Guía · Lore y creación</h2>
+          <p class="pane-intro"><strong>Qué hacer y en qué orden</strong>: tu historia, la lista de tareas, El Primero y tu apariencia. Los informes de Nara están en <strong>Reportes</strong>.</p>
+          <div id="guideContent" aria-live="polite"></div>
+        </section>
+
+        <section class="pane" data-pane="reportes" aria-label="Reportes de Nara: informes, mensajes, encargos e inversión por sectores" hidden>
+          <h2>Reportes de Nara</h2>
+          <p class="pane-intro"><strong>Nara, tu consejera</strong>, te cuenta cómo va tu planeta y en qué <strong>sector invertir</strong>. Qué hacer paso a paso está en <strong>Guía</strong>.</p>
+          <div id="prayersPanel" aria-label="Oraciones de tu pueblo: pedidos exactos, tu decisión e historial"></div>
+          <div id="reportsContent" aria-live="polite"></div>
+        </section>
+
+        <section class="pane" data-pane="evolucion" aria-label="Senda de la Vida: evolución guiada, especies, fe y civilización" hidden>
+          <h2>Especies, fe y civilización</h2>
+          <p class="pane-intro">La <strong>Senda de la Vida</strong> es tu sistema de evolución y civilización: cuida el equilibrio del ecosistema, guía a tu especie con <strong>Memoria genética</strong> e inspira una <strong>doctrina</strong> a tus naciones. Invierte tu <strong>fe</strong> y los <strong>fondos</strong> de tu civilización para avanzar hacia el <strong>Tipo IV</strong>.</p>
+          <div class="senda edades" id="edadesCiv" aria-label="Edades de la civilización: de la Edad de Piedra a la futurista, con requisitos, inteligencia y sabiduría"></div>
+          <div class="senda" id="sendaVida" aria-label="Senda de la Vida: equilibrio del ecosistema, Memoria genética, ramas evolutivas y doctrina de civilización"></div>
+          <div class="faith-economy moral-panel" id="moralPanel" aria-label="Tu balanza moral: la fe se gana esforzándote en ser bueno o malo"></div>
+          <div class="faith-economy moral-panel" id="invasionPanel" aria-label="Invasiones alienígenas: riesgo, el Destructor de otra galaxia y la batalla de cinco minutos"></div>
+          <div class="faith-economy" id="faithEconomy" aria-label="Economía de fe e inversiones divinas"></div>
+          <div class="faith-economy divine-program" id="divineProgram" aria-label="Programa de observación, copia tecnológica, minería espacial y defensa"></div>
+          <div class="senda" id="biomasFauna" aria-label="Biomas de tu planeta y catálogo de fauna pixel: gallinas, patos, vacas, ovejas y demás especies, su hábitat y su uso"></div>
+          <div class="senda" id="personasPixel" aria-label="Personas y criaturas pixel: formas de criatura y cada oficio con su uniforme y herramienta, de ladrones a médicos y bomberos"></div>
+          <ul class="evo-list" id="evolution"></ul>
+          <div class="featured" id="featured">
+            <div class="f-name">Sin personajes todavía</div>
+            <p>Siembra vida en tierra y océano. Cuando nazca la primera criatura, aquí podrás seguir al individuo más evolucionado del planeta.</p>
+            <button type="button" id="followBtn" disabled>Seguir al más evolucionado</button>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="naciones" aria-label="Naciones del mundo" hidden>
+          <h2>Naciones, líderes y prosperidad</h2>
+          <p class="pane-intro">Tus naciones se gobiernan solas y prosperan desde sus <strong>individuos</strong>: familias, salud, educación, empleo y negocios familiares. Cada país tiene <strong>color y bandera propios</strong> y todo su territorio se pinta de ese color, dividido por el tono de cada ciudad. Toca un territorio en el planeta o pulsa <strong>Ficha</strong> para ver presidente, ciudadanos, tecnología y ejército. Cada ciudad <strong>se expande sobre el terreno por niveles</strong>: los barrios nuevos llenan el suelo recién reclamado y la franja pálida y punteada es la expansión en curso. Al llegar a la última edad, un mensaje avisa que está al <strong>nivel máximo de evolución</strong>.</p>
+          <div class="zone-legend" aria-label="Colores de zona del territorio urbano">
+            <span><i style="background:#a78bfa"></i>Centro cívico</span>
+            <span><i style="background:#38bdf8"></i>Comercio</span>
+            <span><i style="background:#facc15"></i>Vivienda</span>
+            <span><i style="background:#fb923c"></i>Industria</span>
+            <span><i style="background:#4ade80"></i>Parques</span>
+            <span><i class="zone-frontier"></i>En expansión</span>
+          </div>
+          <ul class="nations" id="nations"><li class="empty">Aún no hay naciones. Siembra vida y espera la evolución, o crea habitantes con tus poderes: elegirán líder, oficio y territorio por sí mismos.</li></ul>
+        </section>
+
+        <section class="pane" data-pane="objetivos" aria-label="Capítulos con objetivos y árbol de tecnología" hidden>
+          <h2>Capítulos y tecnología</h2>
+          <p class="pane-intro">Tu camino a casa en <strong>seis capítulos</strong>, con objetivos claros, tu progreso y la recompensa de cada uno. La rama de <strong>Inteligencia y Sabiduría</strong> muestra cada habilidad, su puerta (población, obras y dinero producido por tus naciones) y qué se ve en el mundo al aprenderla: nadie llega al espacio ni a los autos voladores sin desbloquearlos. En Solitario no hay capítulos: el árbol y los hitos acompañan a tu ritmo.</p>
+          <div id="objectives"></div>
+        </section>
+
+        <section class="pane" data-pane="cronica" aria-label="Crónica del mundo" hidden>
+          <h2>Crónica del mundo</h2>
+          <p class="pane-intro">La historia de tu planeta, año a año: eras, elecciones, guerras, desastres y milagros.</p>
+          <ul class="chronicle" id="chronicle"></ul>
+        </section>
+      </div>
+    </div>
+  </aside>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+  <!-- ===== Dock de poderes ===== -->
+  <section class="dock" aria-label="Poderes divinos">
+    <div class="dock-inner">
+      <div class="tool-head">
+        <p class="tool-desc" id="toolDesc"></p>
+        <button type="button" class="brush-toggle" id="brushToggle" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5-8.5 8.5a2.1 2.1 0 0 1-3-3z"/><path d="M13 6l5 5M5 21c2-1 3-2.5 3.5-4.5C6.5 17 5 18.5 5 21z"/></svg>
+          <span id="brushToggleLabel">Pincel 7°</span>
+        </button>
+        <div class="brush-row" id="brushRow" hidden>
+          <div class="brush-ctl">
+            <label for="brushSize">Pincel</label>
+            <input type="range" id="brushSize" min="0.5" max="18" step="0.5" value="7">
+            <output id="brushSizeOut">7°</output>
+          </div>
+          <div class="brush-ctl">
+            <label for="brushPower">Fuerza</label>
+            <input type="range" id="brushPower" min="0.3" max="2.4" step="0.1" value="1">
+            <output id="brushPowerOut">1.0×</output>
+          </div>
+        </div>
+      </div>
+      <div class="species-picker" id="speciesPicker" hidden
+        aria-label="Elige qué especie vas a crear">
+        <div class="sp-head">
+          <span>Especie que vas a crear</span>
+          <strong id="speciesPickerName">Automática según el bioma</strong>
+          <button type="button" class="sp-toggle" id="speciesPickerToggle"
+            aria-expanded="true" aria-controls="speciesGroups">Ocultar</button>
+        </div>
+        <div class="sp-groups" id="speciesGroups"></div>
+      </div>
+      <div class="tools" id="tools"></div>
+      <nav class="cat-row" id="catRow" aria-label="Categorías de poderes"></nav>
+    </div>
+  </section>
+</div>
+
+<!-- ===== Opciones ===== -->
+<div class="dialog" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="dialog-card">
+    <div class="dialog-head">
+      <div>
+        <h2 id="settingsTitle">Opciones</h2>
+        <p>Ajusta gráficos, controles e interfaz a tu dispositivo. La calidad automática mide el rendimiento y se adapta sola para que el planeta nunca se trabe.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog aria-label="Cerrar opciones">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="set-section">
+      <h3>Gráficos y rendimiento</h3>
+      <div class="set-row col">
+        <div class="set-text"><h4>Calidad gráfica</h4><p id="qualityDesc">Automática: el juego elige según tu dispositivo y ajusta resolución dinámica, sombras, texturas y LOD de ciudades y personajes en vivo si los FPS bajan. De lejos ves mancha urbana e impostores; de cerca, edificios, autos en su carril y seres 2D pequeños, en proporción a la ciudad.</p></div>
+        <div class="seg" role="group" aria-label="Calidad gráfica" data-seg="quality">
+          <button type="button" data-value="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-value="alta" aria-pressed="false">Alta</button>
+          <button type="button" data-value="media" aria-pressed="false">Media</button>
+          <button type="button" data-value="baja" aria-pressed="false">Baja</button>
+          <button type="button" data-value="ahorro" aria-pressed="false">Ahorro</button>
+        </div>
+        <div class="perf-box" aria-label="Rendimiento actual">
+          <div class="p-item"><span class="p-label">Rendimiento</span><span class="p-value"><strong id="perfFps">—</strong> FPS</span></div>
+          <div class="p-item"><span class="p-label">Calidad efectiva</span><span class="p-value" id="perfQuality">Automática</span></div>
+          <div class="p-item"><span class="p-label">Resolución</span><span class="p-value" id="perfRes">—</span></div>
+          <div class="p-item"><span class="p-label">Textura · Sombras</span><span class="p-value" id="perfTex">—</span></div>
+          <div class="p-item"><span class="p-label">LOD urbano</span><span class="p-value" id="perfLod">—</span></div>
+          <div class="p-item"><span class="p-label">Escala de render</span><span class="p-value" id="perfScale">100% dinámica</span></div>
+          <div class="p-item"><span class="p-label">Draw calls</span><span class="p-value" id="perfDraw">—</span></div>
+          <div class="p-item"><span class="p-label">Triángulos</span><span class="p-value" id="perfTriangles">—</span></div>
+          <div class="p-item"><span class="p-label">Instancias vivas</span><span class="p-value" id="perfInstances">—</span></div>
+          <div class="p-item"><span class="p-label">Seres 2D · LOD</span><span class="p-value" id="perfCharacters">—</span></div>
+          <div class="p-item"><span class="p-label">Memoria GPU · JS</span><span class="p-value" id="perfMemory">—</span></div>
+        </div>
+        <div class="benchmark-box" id="benchmarkBox">
+          <div class="benchmark-copy">
+            <h4>Benchmark del dispositivo</h4>
+            <p id="benchmarkStatus">Mide 10 segundos de juego real: FPS, draw calls, triángulos, instancias, personajes activos y memoria. Al empezar se cierra Opciones para medir sin el panel encima. Ciudades, autos y seres 2D se generan e instancian dentro del juego; de cerca, piezas seleccionadas de modelos open source CC0 por edad se cargan una vez y también se instancian, con la arquitectura procedural mandando de lejos.</p>
+          </div>
+          <div class="benchmark-actions">
+            <button type="button" class="btn-primary" id="benchmarkBtn">Medir 10 s</button>
+            <button type="button" class="btn-ghost" id="benchmarkCopyBtn" disabled>Copiar informe</button>
+          </div>
+          <pre class="benchmark-report" id="benchmarkReport" hidden aria-label="Informe del benchmark"></pre>
+        </div>
+      </div>
+      <div class="set-row col">
+        <div class="set-text"><h4>Textura del planeta</h4><p>Resolución del mapa mundial que se ve desde lejos. 4K es lo más nítido; 1K repinta mucho más rápido al moldear.</p></div>
+        <div class="seg" role="group" aria-label="Textura del planeta" data-seg="texture">
+          <button type="button" data-value="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-value="4096" aria-pressed="false">4K</button>
+          <button type="button" data-value="2048" aria-pressed="false">2K</button>
+          <button type="button" data-value="1024" aria-pressed="false">1K</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Sombras en tiempo real</h4><p>Árboles, edificios y criaturas proyectan sombra al acercarte. En calidad automática pueden pausarse si el dispositivo va justo.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="shadows" aria-checked="true" aria-label="Sombras en tiempo real"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Nubes</h4><p>Dos capas de nubes que se retiran al bajar a la superficie.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="clouds" aria-checked="true" aria-label="Nubes"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Etiquetas de ciudades</h4><p>Nombres flotantes sobre las ciudades en la vista regional.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="labels" aria-checked="true" aria-label="Etiquetas de ciudades"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Minimapa</h4><p>Mapa plano para volar a cualquier punto del planeta tocándolo.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="minimap" aria-checked="true" aria-label="Minimapa"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Mostrar FPS</h4><p>Contador de fotogramas y calidad efectiva sobre el planeta.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="showFps" aria-checked="false" aria-label="Mostrar FPS"><span class="knob"></span></button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Controles</h3>
+      <div class="set-row">
+        <div class="set-text"><h4>Pincel adaptativo al zoom</h4><p>El pincel se hace fino al acercarte y amplio de lejos, para pintar continentes y detalles con el mismo gesto.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="adaptiveBrush" aria-checked="true" aria-label="Pincel adaptativo al zoom"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Rotación automática</h4><p>El planeta gira solo cuando no lo estás tocando.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="autoRotate" aria-checked="true" aria-label="Rotación automática"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Invertir giro</h4><p>Invierte la dirección al arrastrar para girar el planeta.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="invertRotate" aria-checked="false" aria-label="Invertir giro"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Sensibilidad de giro</h4><p>Cuánto gira el planeta con cada arrastre.</p></div>
+        <div class="set-slider"><input type="range" data-slider="rotateSens" min="0.5" max="2" step="0.1" value="1" aria-label="Sensibilidad de giro"><output data-slider-out="rotateSens">1.0×</output></div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Sensibilidad de zoom</h4><p>Velocidad de la rueda, el pellizco y los botones de zoom.</p></div>
+        <div class="set-slider"><input type="range" data-slider="zoomSens" min="0.5" max="2" step="0.1" value="1" aria-label="Sensibilidad de zoom"><output data-slider-out="zoomSens">1.0×</output></div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Vibración</h4><p>Respuesta háptica al usar poderes e impactos, en dispositivos compatibles.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="vibrate" aria-checked="true" aria-label="Vibración"><span class="knob"></span></button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Sonido y mundo</h3>
+      <div class="set-row">
+        <div class="set-text"><h4>Sonido</h4><p>Efectos de poderes, eras, tormentas e impactos.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="sound" aria-checked="true" aria-label="Sonido"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Volumen</h4><p>Nivel general de los efectos.</p></div>
+        <div class="set-slider"><input type="range" data-slider="volume" min="0" max="100" step="5" value="80" aria-label="Volumen"><output data-slider-out="volume">80%</output></div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Música relajante</h4><p>«El Umbral en calma»: piano suave y acordes cálidos que respiran con tu planeta, sin prisa. Suena desde tu primer toque.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="music" aria-checked="true" aria-label="Música relajante"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Volumen de la música</h4><p>Qué tan presente se escucha la música bajo los efectos.</p></div>
+        <div class="set-slider"><input type="range" data-slider="musicVolume" min="0" max="100" step="5" value="65" aria-label="Volumen de la música"><output data-slider-out="musicVolume">65%</output></div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Pausa automática</h4><p>El tiempo se detiene cuando cambias de aplicación o de pestaña, y continúa al volver.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="autoPause" aria-checked="true" aria-label="Pausa automática"><span class="knob"></span></button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Interfaz</h3>
+      <div class="set-row col">
+        <div class="set-text"><h4>Avisos en pantalla</h4><p>Solo importantes: desbloqueos, capítulos y alertas; lo rutinario queda en Reportes y la Crónica sin tapar el planeta. Todos: también clima menor e inventos, de uno en uno. Casi ninguno: solo alertas y la respuesta a tus toques.</p></div>
+        <div class="seg" role="group" aria-label="Avisos en pantalla" data-seg="notices">
+          <button type="button" data-value="importantes" aria-pressed="true">Solo importantes</button>
+          <button type="button" data-value="todos" aria-pressed="false">Todos</button>
+          <button type="button" data-value="minimos" aria-pressed="false">Casi ninguno</button>
+        </div>
+      </div>
+      <div class="set-row col">
+        <div class="set-text"><h4>Tamaño de la interfaz</h4><p>Texto y controles más compactos o más grandes, según tu pantalla y tu vista.</p></div>
+        <div class="seg" role="group" aria-label="Tamaño de la interfaz" data-seg="uiSize">
+          <button type="button" data-value="compact" aria-pressed="false">Compacta</button>
+          <button type="button" data-value="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-value="grande" aria-pressed="false">Grande</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Reducir movimiento</h4><p>Sin inercia al girar, sin sacudidas de cámara y animaciones mínimas.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="reduceMotion" aria-checked="false" aria-label="Reducir movimiento"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Confirmar antes de crear otro universo</h4><p>Evita cerrar tu universo —o cambiar tu preferencia antes de que nazca— por un toque accidental. La semilla no muta dentro de un universo.</p></div>
+        <button type="button" class="switch" role="switch" data-switch="confirmNew" aria-checked="true" aria-label="Confirmar antes de crear otro universo"><span class="knob"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Pantalla completa</h4><p>El planeta ocupando toda la pantalla, en vertical u horizontal: tú eliges cómo sostener el celular. El juego se adapta a tu mano, no al revés.</p></div>
+        <button type="button" class="btn-ghost" id="fullscreenBtn">Activar</button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Tu universo</h3>
+      <div class="set-row col">
+        <div class="set-text"><h4>Universo privado conectable</h4>
+        <p>Tu universo es tuyo: tu semilla, tus civilizaciones y tu historia, sin compartir mundo con nadie. Es <strong>conectable</strong>: cuando llegue la versión con servidor podrás descubrir universos de otros exiliados, visitarlos, comerciar o luchar, sin dejar de tener el tuyo. Creativo ∞ queda sellado para siempre: nada suyo se conecta ni pasa a otro universo, sería trampa.</p></div>
+      </div>
+      <div class="set-row">
+        <div class="set-text"><h4>Permitir conexiones</h4><p id="universeConnectableDesc">Tu universo aceptará conexiones cuando exista el servidor. Apágalo y quedará sellado: nadie podrá descubrirlo ni visitarlo.</p></div>
+        <button type="button" class="switch" id="universeConnectableSwitch" role="switch" aria-checked="true" aria-label="Permitir conexiones con otros universos"><span class="knob"></span></button>
+      </div>
+      <div class="set-row col">
+        <div class="set-text"><h4>Ritmo del tiempo</h4><p>Cuánto tiempo simulado pasa en tu universo mientras no estás. Al importar tu partida descargada, el tiempo real transcurrido se convierte a este ritmo y tu mundo amanece avanzado, con su informe en Reportes. Con el servidor, este mismo ritmo mandará sin descargar nada.</p></div>
+        <div class="seg" role="group" aria-label="Ritmo del tiempo del universo" style="flex-wrap:wrap">
+          <button type="button" data-universe-rate="sin-avance" aria-pressed="false" style="flex:1 1 120px">Sin avance</button>
+          <button type="button" data-universe-rate="tranquilo" aria-pressed="false" style="flex:1 1 120px">Tranquilo</button>
+          <button type="button" data-universe-rate="recomendado" aria-pressed="true" style="flex:1 1 120px">Recomendado</button>
+          <button type="button" data-universe-rate="acelerado" aria-pressed="false" style="flex:1 1 120px">Acelerado</button>
+        </div>
+        <p id="universeRatePreview" style="margin:0;color:var(--muted);font-size:.88rem;line-height:1.55" aria-live="polite"></p>
+        <p style="margin:0;color:var(--muted);font-size:.88rem;line-height:1.55">En esta versión el avance se aplica al importar la partida; el servidor que mantendrá vivo tu universo aunque cierres el navegador es la siguiente fase. Aquí no se simulan otros jugadores como si fueran reales.</p>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Tu cuenta</h3>
+      <div class="set-row col">
+        <div class="set-text"><h4>Cuenta y progreso en la nube</h4>
+        <p id="accountStatusSettings">Juegas como invitado. La nube aún no está conectada, así que todavía no hay cuenta ni guardado en la nube: descarga tu partida en Opciones para continuarla después.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-ghost" id="openAccountBtn">Invitado · descargar partida</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Partida larga · guardado</h3>
+      <div class="set-row col">
+        <div class="set-text"><h4>Guardar y continuar otro día</h4>
+        <p id="saveStatus">Con tu cuenta, tu progreso se guarda solo en la nube cada minuto y al salir. Como invitado, descarga la partida para continuarla días o semanas después.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-ghost" id="downloadSaveBtn">Descargar partida</button>
+          <button type="button" class="btn-ghost" id="importSaveBtn">Importar partida</button>
+          <input type="file" id="importSaveFile" accept="application/json,.json" hidden aria-label="Importar archivo de partida">
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn-ghost" id="resetSettingsBtn">Restablecer opciones</button>
+      <button type="button" class="btn-primary" data-close-dialog>Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Cuenta: correo + usuario, progreso en la nube ===== -->
+<div class="dialog" id="accountDialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle" hidden>
+  <div class="dialog-card small">
+    <div class="dialog-head">
+      <div>
+        <h2 id="accountTitle">Tu cuenta</h2>
+        <p id="accountIntro">Crea tu cuenta con tu correo y un usuario: tu progreso se guarda solo al jugar y al salir, y al volver tu universo sigue donde lo dejaste.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog aria-label="Cerrar cuenta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <p class="account-pending" id="accountPendingNote" hidden>Juegas como invitado. La nube aún no está conectada, así que todavía no hay cuenta ni guardado en la nube: descarga tu partida en Opciones para continuarla después.</p>
+
+    <div id="accountGuest" hidden>
+      <div class="account-actions">
+        <button type="button" class="btn-primary" id="accountDownloadBtn">Descargar partida</button>
+      </div>
+    </div>
+
+    <div id="accountSignedOut">
+      <div class="account-tabs" role="group" aria-label="Entrar o crear cuenta">
+        <button type="button" data-account-tab="signin" aria-pressed="true" class="on">Entrar</button>
+        <button type="button" data-account-tab="signup" aria-pressed="false">Crear cuenta</button>
+      </div>
+      <form id="accountForm" novalidate>
+        <label class="account-field" id="accountUsernameWrap" hidden>
+          <span>Usuario</span>
+          <input id="accountUsername" type="text" autocomplete="username" maxlength="20" placeholder="Tu nombre en el Umbral">
+        </label>
+        <p class="account-hint" id="accountUsernameHint">Tu usuario es único: así te conocerán otros exiliados. De 3 a 20 caracteres, sin espacios.</p>
+        <label class="account-field">
+          <span>Correo</span>
+          <input id="accountEmail" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com">
+        </label>
+        <label class="account-field">
+          <span>Contraseña</span>
+          <input id="accountPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Al menos 8 caracteres">
+        </label>
+        <div class="account-actions">
+          <button type="submit" class="btn-primary" id="accountSubmit">Entrar</button>
+        </div>
+        <button type="button" class="account-forgot" id="accountForgot">Olvidé mi contraseña</button>
+      </form>
+    </div>
+
+    <div id="accountSignedIn" hidden>
+      <p class="account-who" id="accountWho">Tu cuenta</p>
+      <p class="account-mail" id="accountEmailShown"></p>
+      <p class="account-cloud" id="accountCloudStatus">Tu progreso se guarda solo en la nube cada minuto y al salir.</p>
+      <div class="account-actions">
+        <button type="button" class="btn-primary" id="accountSaveNowBtn">Guardar ahora</button>
+        <button type="button" class="btn-ghost" id="accountLoadBtn">Cargar mi progreso</button>
+        <button type="button" class="btn-ghost" id="accountSignOutBtn">Salir guardando</button>
+      </div>
+    </div>
+
+    <div id="accountRecovery" hidden>
+      <form id="accountRecoveryForm" novalidate>
+        <label class="account-field">
+          <span>Contraseña nueva</span>
+          <input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Al menos 8 caracteres">
+        </label>
+        <div class="account-actions">
+          <button type="submit" class="btn-primary">Guardar contraseña nueva</button>
+        </div>
+      </form>
+    </div>
+
+    <p class="account-msg" id="accountMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- ===== Ayuda ===== -->
+<div class="dialog" id="helpDialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="dialog-card">
+    <div class="dialog-head">
+      <div>
+        <h2 id="helpTitle">Cómo jugar</h2>
+        <p>Eres un exiliado Tipo IV materializado en un solo ser y anclado a un planeta desnudo, en un universo ya habitado por civilizaciones alienígenas previas. En tu mundo intervienes; en los demás solo observas, aprendes y copias con paciencia hasta reabrir el Umbral.</p>
+      </div>
+      <button type="button" class="dialog-close" data-close-dialog aria-label="Cerrar ayuda">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="help-grid">
+      <div class="help-card lore">
+        <h3>0. El lore en una frase</h3>
+        <p>Eras un ser <strong>Tipo IV</strong>; el <strong>Umbral</strong> se rompió al cruzarlo solo y te <strong>materializaste en un solo ser</strong> en un universo viejo, <strong>ya habitado por civilizaciones alienígenas que existían antes de tu caída</strong>. Tu ancla solo pudo fijarse en un planeta sin civilización, así que para volver a casa debes crear tu propia vida desde cero y elevarla hasta el <strong>Tipo IV</strong>. Todo el juego —un solo planeta, la fe, Nara, El Primero, los modos— sale de esa historia, y vive completa y ordenada en un solo lugar: el <strong>lore central</strong> de la Guía.</p>
+        <div class="lore-head-actions">
+          <button type="button" class="lore-open-btn hub" id="helpLoreHubBtn">Leer el lore central</button>
+          <button type="button" class="lore-open-btn" id="helpLoreBtn">▶ Cinemática · 15 s</button>
+        </div>
+      </div>
+      <div class="help-card">
+        <h3>1. Moldea los continentes</h3>
+        <p>Empiezas con solo <strong>3 habilidades</strong>: <strong>Elevar tierra</strong> y <strong>Hundir</strong> (Terreno) y <strong>Sembrar vida</strong> (Vida). Al moldear el terreno una vez despiertan también <strong>Crear río</strong>, <strong>Crear lago</strong> y <strong>Secar cauce</strong>: dibujas tu agua dulce donde quieras, con nombre propio y ribera fértil, además de los ríos que nacen solos del relieve. Y al <strong>Crear animales</strong> eliges tú la especie en el selector —gallinas, patos, vacas, ovejas, lobos, salmones— o dejas Automática y el bioma decide. Tu resonancia Tipo IV quedó dormida en la caída y despierta por partes: cada habilidad bloqueada muestra su candado y la condición que la abre —verde, animales, tribu, ciudades, tecnología— y una vez desbloqueada es tuya para siempre en ese mundo. Lo bloqueado no se usa por ninguna puerta lateral: las leyes del planeta (mar, temperatura y lluvias) despiertan con Lluvia al despertar el planeta, y la inversión en sectores despierta con tu primera ciudad. El selector de especies flota sobre el mundo sin encogerlo y se repliega solo al elegir, para tocar el sitio con el planeta entero a la vista. El pincel se adapta al zoom: amplio de lejos, fino entre las calles de una ciudad y finísimo a ras del suelo, donde el zoom baja hasta entre las criaturas con el cielo y la atmósfera sobre el horizonte. En Creativo todo está desbloqueado desde el inicio, solo en ese universo aislado.</p>
+      </div>
+      <div class="help-card">
+        <h3>2. Dale vida y suelta el control</h3>
+        <p>Siembra vida y observa el ciclo completo: amanece en un continente mientras en otro es de noche, trabajan en su profesión, vuelven a casa y duermen. La lluvia, la sequía y la nieve les cambian el hambre, la sed y las rutas. Humanos y criaturas se dibujan en <strong>estilo pixel</strong>, como los animales: la forma de tu especie pone orejas, cresta, alas, cola o antenas, y cada oficio se reconoce por su sombrero, uniforme y herramienta —el médico de bata blanca, el bombero de casco rojo, el policía de azul y el ladrón de antifaz rondando el mercado—.</p>
+      </div>
+      <div class="help-card">
+        <h3>3. De la tribu a la nación</h3>
+        <p>Cada nación elige cacique, monarca o presidente, recauda impuestos, mantiene un ejército y marca sus fronteras. Se hacen amigas o se odian: incidentes fronterizos, embargos, pactos, alianzas que arrastran a la guerra y paces con reparaciones. Sus ciudades crecen de campamento a metrópoli con carreteras con tráfico y accidentes, barcos y aviones que despegan y aterrizan en su pista.</p>
+      </div>
+      <div class="help-card">
+        <h3>4. Un dios, un planeta</h3>
+        <p>Con <strong>Sistema solar</strong> nace tu sistema de la sesión desde una semilla irrepetible y con reglas: un planeta por órbita, órbitas que no se cruzan, ningún tipo ni bioma repetido, vecinos de familias distintas y gigantes solo en el exterior. La semilla es fija dentro de ese universo: no cambia mientras juegas; otra semilla significa otro universo (y en Historia ni siquiera se elige: solo una nueva caída al azar si abandonas el exilio). El sistema ya viene habitado: al menos dos civilizaciones alienígenas existían antes de tu caída, cada una en su peldaño de inteligencia y sabiduría, y no te conocen ni te adoran. Tu mundo, el único desnudo porque el ancla solo se fija sin civilización ni fe ajena, espera tu siembra; cada mundo ajeno que siga desnudo admite una sola chispa tuya. Puedes bajar a mirarlos en <strong>modo observador</strong>. La única excepción: en un mundo ajeno desnudo puedes sembrar la <strong>chispa de vida una sola vez</strong> (35 de fe, posible con tu fe inicial); eso no es gobernarlo. Después tus poderes quedan bloqueados allí para siempre.</p>
+      </div>
+      <div class="help-card">
+        <h3>5. Economía y tienda: ventajas que se notan</h3>
+        <p>La economía tiene cuatro monedas, cada una con su trabajo. La <strong>fe</strong> es la base divina y <strong>se gana jugando, de forma justa</strong>: primero juegas, progresas y sientes tu poder; comprar es solo el acelerador para crear a lo grande ya. Tu pueblo produce fe cada minuto, tus actos te devuelven parte de lo que cuestan (gratitud del 22 % si ayudas, tributo del 26 % si castigas, 45 % al responder oraciones) y comprometerte a ser un ser <strong>bueno</strong> —bendecir, sembrar, dar paz, escuchar a tus ciudadanos— o un ser <strong>malo</strong> que cobra tributo de miedo con plagas, meteoritos y guerra hace rendir aún más. Tu <strong>balanza moral</strong> (en Evolución, con tu ritmo de fe por minuto) recuerda tu estilo sin obligarte a repetir actos caros; el miedo paga un poco más al momento pero entristece a tus ciudades, y la bondad construye un pueblo feliz que reza más cada día. Sin población ni ciudades no hay fe pasiva de pueblo: solo la <strong>resonancia del ancla</strong> de El Primero, que rinde mientras moldeas tu hogar hasta un tope de 90, de sobra para la primera tribu (55) y los primeros animales. Los precios de las herramientas no cambian, y la tienda vende <strong>paquetes de fe</strong> que dicen a cuántos minutos de tu ritmo actual equivalen: la que no cabe en tu reserva queda <strong>guardada</strong> y la rellena sola al gastar, sin que pagar sea nunca obligatorio para avanzar. La fe acelera evolución, ciencia, defensa y megaproyectos. Los <strong>fondos</strong> son la moneda de tu civilización: impuestos, comercio y minería pagan expertos, científicos, sondas, naves y obras. Los <strong>materiales</strong> salen de la minería espacial y se gastan construyendo. Y la <strong>Esencia ◆</strong> es la moneda premium del Umbral: se gana jugando —encargos, capítulos y pase gratis— y en la <strong>Tienda del Umbral</strong> (píldora lavanda arriba, o tecla T) compra <strong>ventajas reales</strong>: reliquias permanentes por niveles (más fe, poderes más baratos, investigación y evolución más rápidas, más fondos, comida y defensa, veneración de Rey eterno), <strong>skins únicas de especie</strong> con bonificación propia, poderes instantáneos, artefactos únicos y cofres. Sin anuncios forzados ni cajas sorpresa: cada ventaja dice su número exacto y lo cumple. Las puertas de Inteligencia y Sabiduría siguen mandando —población, obras y dinero producido—, así que la tienda te ayuda a abrirlas, no compra el espacio de golpe. Los paquetes con precio son el diseño para cuando el juego llegue a tiendas; en esta versión no hay pagos reales.</p>
+        <p>La <strong>Senda de la Vida</strong> (pestaña Evolución) ordena tu progreso a nuestro modo: el <strong>equilibrio del ecosistema</strong> acelera o frena la evolución, cada adaptación deja <strong>Memoria genética</strong> para guiar a tu especie por las ramas Cuerpo, Mente y Comunidad, y con tu primera ciudad inspiras una <strong>doctrina</strong> a tu civilización. Ellos viven su historia; tú marcas la dirección. Debajo, las <strong>Edades de la civilización</strong> muestran en qué edad va tu nación, su inteligencia y su sabiduría, y qué le falta construir para la siguiente: ninguna civilización —tuya o alienígena— se salta una edad, y si colapsa puede retroceder.</p>
+      </div>
+      <div class="help-card">
+        <h3>6. Observar, copiar, minar y defenderte</h3>
+        <p>En <strong>Evolución → Programa de tu mundo</strong> repartes tus expertos entre observadores, científicos, ingenieros mineros e ingenieros de defensa. Los observadores reúnen datos de un planeta ajeno; los científicos hacen ingeniería inversa de una tecnología que tu mundo aún no tiene; la minería espacial trabaja en el cinturón y cuerpos sin vida, nunca saqueando una civilización ajena. Todo rinde fondos y materiales para mejorar tu planeta.</p>
+        <p>Y cuidado: las especies ajenas también miran tu mundo. Solo pueden bloquearte, saquearte o invadirte si construyeron la flota necesaria para llegar. Nadie sabe cuándo vendrá una invasión: en <strong>Historia</strong> y <strong>Solitario</strong> llega al azar por ventanas de riesgo de unos 4 minutos: <strong>30 %</strong> si la especie vecina que puede alcanzarte está poco desarrollada y <strong>45 %</strong> si está desarrollada, y menos cuanto mejor defendido estés (en Evolución ves tu riesgo exacto y por qué). Solo en <strong>Creativo ∞</strong> puedes invocarla tú desde <strong>Desastres → Invocar invasión alienígena</strong>: al tocar el poder se abre un <strong>portal</strong> frente a tu cámara sobre tu ciudad mayor y llega el <strong>Destructor de otra galaxia</strong> en una cinemática —proa atravesando el remolino, <strong>cientos de naves guerreras</strong> saliendo en chorros y formando anillos de asedio— que puedes saltar con el botón <strong>Saltar</strong>. Aparece sí o sí, haya o no especie capaz en tu galaxia, y en cada ventana hay un <strong>3 %</strong> de que venga ese mismo Destructor sin que lo llames, también por el portal. Y cuando una flota llega, empieza la <strong>destrucción real</strong>: un <strong>lapso de 5 minutos</strong> de batalla con la cuenta atrás en pantalla. El <strong>Destructor</strong> se ve <strong>semi-realista</strong>: casco-daga blindado con paneles, remaches y desgaste de batalla, terrazas con maquinaria, torretas que barren buscando blanco, anillo de atraque con luces que se persiguen, motores incandescentes, ventanillas encendidas, alas de guerra con radiadores al rojo y su nombre pintado en el casco, bajo una burbuja de escudo que solo brilla en el borde. Las naves —platillos metálicos con anillo de luces, cazas y su <strong>nave nodriza</strong>— disparan <strong>rayos láser</strong> contra tus ciudades y las destruyen de verdad: muere población, caen estructuras, prenden incendios, el suelo queda quemado y las ciudades <strong>humean</strong>; una ciudad castigada cae y quedan sus <strong>ruinas humeantes</strong>. También <strong>abducen ciudadanos</strong> con conos tractores, prisioneros de verdad que vuelven si repeles la flota. Tus ciudades <strong>se defienden</strong> según la capacidad que construyeron —murallas, cuarteles, refugios, radar, baterías, reservas, escudo y plataformas— con trazadoras y misiles: las naves dañadas humean, caen ardiendo y se estrellan, y <strong>puedes destruir toda la flota, nodriza incluida, si tienes la capacidad</strong>, con botín de los restos. Pero si el lapso se acaba con la nodriza viva, abrirá su <strong>rayo principal</strong> y empezará a destruir absolutamente todo, ciudad por ciudad, dejándote la <strong>fe en 0</strong> entre ruinas; después abrirá el <strong>portal</strong> y se irá, y solo quedará <strong>El Primero</strong>, inmortal, para volver a sembrar vida. Por eso conviene armar las ciudades en paz, construir escudo y plataformas antes de la alerta, asignar defensa y guardar fe para un escudo divino de emergencia durante la batalla. Vigila la <strong>amenaza</strong>, la <strong>preparación</strong> y la <strong>integridad</strong> de tu planeta. Y si el Destructor llega cuando <strong>aún no tienes ciudades</strong> —haya vida suelta o no, también al azar en Historia y Solitario con ese 3 %—, no destruye un mundo sin civilización: lo <strong>coloniza</strong>, arrasa el terreno de su aterrizaje y deja una colonia con guarnición. Al fundar tu primera ciudad te exigirá tributo, y entonces decides tú: <strong>hacer las paces</strong> —comercio y guarnición aliada— o <strong>declararles la guerra</strong>. Declararla no desata la batalla al instante ni hace que destruyan su propia ciudad: la guerra queda <strong>en espera</strong>, con la guarnición de guardia en su enclave, hasta que empieces a crear ciudades y alguna quede <strong>cerca de la colonia</strong>, dentro de su radio de encuentro de 24°. Solo si se encuentran atacan, en la batalla de 5 minutos y solo contra las ciudades de ese radio; las lejanas están a salvo. Si ganas el encuentro, la colonia cae y tu mundo vuelve a ser tuyo; si pierdes, el rayo principal arrasa las ciudades cercanas y la colonia se expande e impone de nuevo la ocupación.</p>
+        <p>Conocer una tecnología no crea el objeto. Tu estación, tus sondas y naves mineras, el escudo planetario y las plataformas son <strong>obras orbitales largas</strong>: diseño, fabricación de módulos, lanzamiento por piezas, ensamblaje y pruebas. Puedes tener <strong>3 obras encargadas en total: 1 en marcha y 2 esperando</strong> en cola; los expertos, laboratorios, infraestructura, fondos, materiales y fe cambian la velocidad, pero nada aparece de golpe.</p>
+      </div>
+      <div class="help-card">
+        <h3>7. Sistema interplanetario y clima</h3>
+        <p>Las civilizaciones ajenas —que ya existían antes de tu caída— coexisten, comercian, forman coaliciones y guerrean entre sí según su peldaño de inteligencia y sabiduría. Nadie sale al espacio sin desbloquear el conocimiento —cohetería en el nivel 8,8, satélites en el 9,1, ingeniería de estaciones en el 9,3, naves interplanetarias en el 9,4, armas orbitales en el 9,6 y propulsión interestelar en el 9,9—, pero desbloquearlo solo permite empezar la obra. Cada estación y nave exige industria, recursos y tiempo, una obra orbital principal a la vez; sin estación terminada no hay astillero, y sin naves construidas no hay comercio, colonización ni invasión. Sus ciudades también se arman en paz según su era, con preparación y reservas, porque tampoco saben cuándo llegará un ataque. Tú lo ves todo desde fuera y aprendes de ello. En tu planeta, la lluvia cae en rayas y salpica, la nieve se acumula y blanquea el suelo, hay granizo, niebla, vendavales y huracanes con nombre, ojo y categoría que se alimentan del mar cálido, tocan tierra con marejada y hasta sueltan tornados. Y de vez en cuando el planeta sorprende: lluvia de meteoros, pandemia, eclipse, auroras o una era de hielo.</p>
+      </div>
+      <div class="help-card">
+        <h3>8. Guía y Reportes, separados</h3>
+        <p>En <strong>Guía</strong> está qué hacer: la <strong>lista de tareas para crear vida</strong> —primero te creas a ti, eliges tu apariencia, entras al planeta tú primero y señalado, y luego siembras vida—, El Primero, el Taller de especies y el Códice Vivo con buscador. En <strong>Reportes</strong>, aparte, <strong>Nara, la Voz del Umbral</strong>, te informa de cómo va todo: analiza salud, educación, seguridad, bomberos, defensa, economía, comida, tecnología, fe y medio ambiente, y te dice qué sector necesita inversión y por qué. Ahí también llegan sus mensajes, encargos y dilemas.</p>
+        <p>Y de vez en cuando —no seguido— un <strong>ciudadano bueno reza</strong> y te dice <strong>exactamente qué necesita</strong>: comida en la escasez, curación, lluvia sobre sus campos, animales para el corral, salir de la pobreza, riqueza, seguridad, paz o cualquier cosa que se le ocurra. La tarjeta sobre el planeta dice qué pasará si ayudas y cuánto cuesta en fe; <strong>tú decides</strong> con <strong>Ayudar</strong> o <strong>Ahora no</strong>, puedes volar a verle y apartar la tarjeta un rato. Ayudar cumple lo prometido y su gratitud te devuelve parte de la fe; el historial queda en <strong>Reportes → Oraciones de tu pueblo</strong>.</p>
+      </div>
+      <div class="help-card">
+        <h3>9. Tus seres y El Primero</h3>
+        <p>Al crear vida, <strong>te creas a ti primero</strong>: diseñas a <strong>El Primero</strong>, un mini tú en el juego, tu viva imagen y ancla en ese mundo —no una reencarnación: eres inmortal y nunca moriste—, con nombre, arquetipo, don y aura. Después eliges tu apariencia en el <strong>Taller de especies</strong>: forma, colores, altura, complexión, orejas, cresta, alas, cola, brillo y rasgos únicos con un presupuesto de esencia; nadie puede ser perfecto en todo y esos rasgos se heredan con mutaciones. Al entrar vives la caída en una <strong>cinemática 3D</strong>: el portal del Umbral se abre sobre tu planeta y <strong>caes como un haz de luz</strong> con tu aura —sin cuerpo, pura luz—, con cámara de cine, hasta impactar en el punto exacto donde te materializas con tu apariencia <strong>tú primero en ese mundo, solo</strong> —los vecinos alienígenas ya existían, en sus planetas—, sin coste y <strong>siempre señalado con tu aura</strong>: haz de luz en el planeta, etiqueta TÚ que te sigue (flecha al borde si estás al otro lado), marca dorada en el minimapa y botón fijo de localización, también con la tecla Y desde cualquier vista. <strong>Eres inmortal</strong>: no envejeces ni puedes morir, ni de hambre, ni en guerra, ni en un desastre. Tendrás familia, descendientes y legado eternos, y las civilizaciones te respetarán: tu pueblo te coronará <strong>Rey eterno</strong> y las demás naciones te levantarán <strong>altares</strong> donde adorarte y llevarte ofrendas.</p>
+      </div>
+      <div class="help-card">
+        <h3>10. Ciudades que se cuidan solas</h3>
+        <p>Al crecer, las ciudades construyen hospitales, escuelas, universidades, comisarías, estaciones de bomberos, bibliotecas, mercados y distritos tecnológicos. También se arman por sí mismas según su tecnología y población: vigilancia y milicia, empalizadas, murallas y cuarteles, fortificación industrial, refugios y defensa aérea, red defensiva conectada y escudo urbano orbital. Mantienen preparación y reservas en paz porque nadie sabe cuándo puede haber una invasión; al tocar una ciudad verás su defensa construida, su objetivo, su preparación, sus reservas y su obra en curso. Invertir en Defensa desde Reportes acelera esa preparación sin inventar fortificaciones de la nada.</p>
+        <p>Cada ciudad tiene identidad propia: una costera se abre en abanico hacia su puerto con casas encaladas, una de montaña sube en terrazas de piedra, una desértica se cierra en retícula de adobe con azoteas vividas. Sus barrios crecen del centro administrativo hacia fuera —comercio junto a las avenidas, industria en las afueras, parques repartidos— y su arquitectura evoluciona por edades —Piedra, Bronce y agricultura, Medieval, Industrial, Moderna, Digital, Espacial y Futurista Tipo III–IV—, cada una con sus edificaciones: tiendas y fogatas, graneros y molinos, torres y murallas, fábricas de ladrillo con chimeneas y locomotoras, bloques y oficinas, torres de cristal conectadas, hangares y hábitats, megatorres con autos voladores. Las casas llevan un estilo caricaturesco propio, tipo diorama low-poly —cuerpos rechonchos, tejados grandes de color con alero y buhardilla y colores saturados por edad—, combinado de cerca con piezas de modelos open source CC0 de Kenney; de lejos manda el detalle adaptativo. El detalle es adaptativo (LOD): desde el espacio ves la mancha urbana, desde el cielo las avenidas y de cerca los balcones, toldos y farolas, sin que el planeta se trabe en el celular.</p>
+        <p>Cada ciudad <strong>se expande sobre el terreno por niveles</strong> —del casco inicial a la región urbana— si hay población, comida, infraestructura y prosperidad; la guerra, la pandemia y el clima extremo lo frenan. Se ve sobre el suelo por <strong>colores de zona</strong>: violeta centro cívico, celeste comercio, amarillo vivienda, naranja industria y verde parques, con borde del color de su nación. La franja exterior pálida y punteada está en expansión: primero llegan las avenidas y el anillo de calles, y enseguida los barrios nuevos llenan ese suelo, así que la mancha urbana crece de verdad. Cuando una ciudad alcanza la última edad (Futurista Tipo III–IV, nivel 8/8), un mensaje avisa que <strong>está al nivel máximo de evolución</strong>, y su rótulo sobre el planeta y su ficha lo siguen diciendo en dorado. Toca una ciudad o cualquier territorio para ver su <strong>ficha completa</strong>: bandera, presidente o Rey eterno, ciudadanos, nivel tecnológico, poderío militar, tesoro, ciudades y relaciones. El <strong>mapa político</strong> pinta todo el territorio de cada país de su color distintivo, dividido por el tono de cada ciudad y con los límites marcados; en <strong>Mundo → Mapa político y zonas urbanas</strong> puedes ocultarlo. Las ciudades costeras se detectan con un índice costero (muestreo de orilla en 32 rumbos) y se diseñan acordes: malecón siguiendo la orilla, paseo y comercio frente al mar, industria junto al puerto y barrios estirados a lo largo de la costa, sin apiñarse contra el agua.</p>
+      </div>
+      <div class="help-card">
+        <h3>11. Individuos, familias e historia</h3>
+        <p>Cada habitante es una persona con nombre y apellido, edad, personalidad, apariencia heredable, salud, felicidad, riqueza, educación, profesión y memoria. Decide con <strong>Utility AI</strong>: compara hambre, descanso, salud, seguridad, familia, amistad, amor, aprendizaje, diversión y trabajo, y elige lo que más necesita según su carácter. Se enamora, se casa, cría hijos, pierde o consigue empleo, funda negocios familiares, envejece, muere y deja herencia y ancestros que sus descendientes recuerdan. También hay quien vive de robar: los ladrones acechan a los ricos, se esconden de la policía y, si los atrapan, pagan multa; una ciudad con más ladrones que policías pierde reservas, felicidad y estabilidad. Todo sigue ocurriendo aunque no lo observes, también en otros mundos mientras miras el sistema. Toca a alguien para ver un resumen breve de quién es y qué está haciendo; en <strong>Naciones</strong> verás cómo la salud, la educación y el empleo de su gente hacen prosperar —o caer— a todo el país.</p>
+      </div>
+      <div class="help-card">
+        <h3>12. Modos, semilla y tu universo</h3>
+        <p>Historia, Solitario y Creativo son exilios separados con guardado aislado. En <strong>Historia</strong> no eliges el planeta ni sus biomas: apareces al azar donde el Umbral te deje y solo eliges tu apariencia al materializarte; la semilla es tu destino dentro de ese exilio y no se puede elegir ni buscar otra —abandonarlo solo da una nueva caída al azar—. En <strong>Solitario</strong> y <strong>Creativo</strong> sí eliges tu preferencia de planeta y biomas, y cambiar la semilla crea un universo nuevo en vez de mutar el actual; Solitario es libre y sin prisa, y Creativo es el laboratorio infinito, pero nada suyo pasa a otro modo: sería trampa. Con Tipo III colonizas sistemas vecinos hasta el Tipo IV que reabre el Umbral.</p>
+        <p>Tu universo es <strong>privado y conectable</strong>: es solo tuyo —tu semilla, tus civilizaciones y tu historia— y, cuando llegue la versión con servidor, podrás descubrir universos de otros exiliados, visitarlos, comerciar o luchar sin dejar de tener el tuyo; en <strong>Opciones → Tu universo</strong> decides si aceptas conexiones o lo sellas, y Creativo queda sellado siempre. El tiempo es <strong>acelerado y configurable</strong>: eliges el ritmo —Sin avance, Tranquilo, Recomendado (1 minuto real = 1 día simulado) o Acelerado— y al importar tu partida tu mundo amanece avanzado según el tiempo real que pasó, con su <strong>Informe del universo</strong> en Reportes. El servidor que lo mantendrá vivo aunque cierres el navegador es la siguiente fase; aquí no se simulan otros jugadores.</p>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3>Gestos y controles</h3>
+      <table class="keys-table">
+        <tr><td>En celular y tablet</td><td>Juega como sostengas el celular: en <strong>vertical</strong>, una fila serena arriba (fe y Esencia), el planeta en el centro y los poderes al alcance del pulgar abajo, con las categorías como barra inferior; en <strong>horizontal</strong>, las categorías van en un riel junto al pulgar izquierdo. Nada se gira solo ni te obliga. En tablet el panel se abre como hoja para no tapar el planeta, y los botones son grandes para tocarlos cómodos.</td></tr>
+        <tr><td>Girar el planeta</td><td>Arrastrar con un dedo o el mouse. Con un poder activo: dos dedos, o clic derecho en PC.</td></tr>
+        <tr><td>Zoom</td><td>Pellizco, rueda del mouse (hacia el cursor), botones + / − —mantenlos pulsados para un zoom continuo y fino— o doble toque para acercarte a un punto. Puedes bajar hasta casi rozar el suelo, entre las criaturas, con el cielo y la atmósfera sobre el horizonte. Alejando hasta el final sales al sistema solar entero; en el sistema, sigue un planeta y acerca el zoom para bajar a tu mundo o observar la superficie de uno ajeno sin tocarla.</td></tr>
+        <tr><td>Usar un poder</td><td>Solo en tu planeta. En un mundo ajeno el dock queda en Explorar: mirar, seguir criaturas y hacer fotos, nada de interferir.</td></tr>
+        <tr><td>Conocer un lugar o personaje</td><td>Tócalo en modo Explorar, o mantén pulsado. Verás su nombre, oficio, rutina y nación.</td></tr>
+        <tr><td>Viajar lejos</td><td>Toca cualquier punto del minimapa para volar hasta allí.</td></tr>
+        <tr><td>Guía y Reportes</td><td>Botón Guía o tecla L: lista de tareas, crear vida, El Primero, apariencia y Códice. Botón Reportes o tecla N: informes de Nara, mensajes, encargos, dilemas e inversión por sectores. Están separados para que crear y leer informes no se mezclen.</td></tr>
+        <tr><td>Economía y tienda</td><td>Fe para crear y acelerar; fondos para expertos, minería, copias y defensa; materiales para construir; Esencia ◆ para ventajas reales: reliquias permanentes, skins únicas con bonificación, poderes instantáneos, artefactos y cofres. Toca la píldora lavanda de arriba (o tecla T) para abrir la Tienda del Umbral.</td></tr>
+        <tr><td>Senda de la Vida</td><td>En Evolución: equilibrio del ecosistema que acelera la evolución, Memoria genética para guiar a tu especie (Cuerpo, Mente, Comunidad) y doctrina para tu civilización.</td></tr>
+        <tr><td>Guardado y tu universo</td><td>Con tu cuenta (correo y usuario, en <strong>Cuenta</strong>), tu progreso se guarda solo en la nube cada minuto, al cambiar de app y al salir; al entrar en cualquier dispositivo tu universo sigue donde lo dejaste, con Historia, Solitario y Creativo aislados. Como invitado, en Opciones puedes descargar tu partida e importarla días o semanas después: al volver, tu universo privado avanza según el ritmo de tiempo que elegiste en <strong>Opciones → Tu universo</strong> y Nara te deja el Informe del universo en Reportes.</td></tr>
+        <tr><td>Menú del sistema</td><td>En la vista galáctica, las órbitas van en el riel izquierdo y el planeta elegido abajo. Semilla, reglas, red interplanetaria, crónica y detalle se abren solo cuando los pides, y el ojo oculta toda la interfaz.</td></tr>
+        <tr><td>Pantalla despejada</td><td>Lo secundario duerme plegado: en <strong>Opciones</strong>, <strong>Ayuda</strong> y <strong>Evolución</strong> cada bloque se abre tocando su título (abrir uno cierra el anterior). Arriba solo ves tu <strong>fe</strong> y tu <strong>Esencia</strong>: hora, población, ciudades, animales y tierra están tras el botón <strong>Estado</strong>. Las insignias de escala y detalle se pliegan en <strong>Vista</strong> y el minimapa en <strong>Mapa</strong>, para que el planeta se vea entero.</td></tr>
+      </table>
+    </div>
+
+    <div class="set-section">
+      <h3>Atajos de teclado (PC)</h3>
+      <table class="keys-table">
+        <tr><td><kbd>0</kbd>–<kbd>5</kbd></td><td>Explorar y categorías de poderes</td></tr>
+        <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Pincel más fino / más amplio</td></tr>
+        <tr><td><kbd>Espacio</kbd></td><td>Pausar o reanudar el tiempo</td></tr>
+        <tr><td><kbd>Flechas</kbd> / <kbd>WASD</kbd></td><td>Girar el planeta</td></tr>
+        <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>Zoom</td></tr>
+        <tr><td><kbd>Y</kbd></td><td><strong>Localizarme</strong>: volar hasta ti, El Primero, y seguirte (también el botón TÚ, siempre visible)</td></tr>
+        <tr><td><kbd>R</kbd> · <kbd>F</kbd> · <kbd>P</kbd></td><td>Rotación automática · seguir al más evolucionado · panel del mundo</td></tr>
+        <tr><td><kbd>G</kbd></td><td>Ir al sistema solar / volver a tu planeta (también alejando el zoom hasta el final)</td></tr>
+        <tr><td><kbd>L</kbd> · <kbd>N</kbd> · <kbd>C</kbd> · <kbd>M</kbd> · <kbd>O</kbd> · <kbd>H</kbd></td><td>Guía y lista de tareas · Reportes de Nara · capítulos con objetivos y árbol de tecnología · minimapa (en el sistema: semilla y reglas) · opciones · esta ayuda</td></tr>
+        <tr><td><kbd>T</kbd></td><td>Tienda del Umbral: Esencia, Pase, encargos y economía</td></tr>
+        <tr><td><kbd>I</kbd> · <kbd>U</kbd></td><td>En el sistema: detalle del planeta · ocultar o mostrar la interfaz</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Cerrar paneles o volver a Explorar</td></tr>
+      </table>
+    </div>
+
+    <div class="set-section">
+      <h3>Rendimiento</h3>
+      <p style="margin:0;color:var(--muted);font-size:.92rem;line-height:1.6">En <strong style="color:var(--text)">Opciones → Calidad automática</strong> el juego mide los FPS y adapta resolución, sombras y textura a tu dispositivo en tiempo real. En móviles modestos o para ahorrar batería, prueba la calidad <strong style="color:var(--text)">Baja</strong> o <strong style="color:var(--text)">Ahorro</strong>: el mundo se simula igual, solo cambia cómo se dibuja.</p>
+    </div>
+
+    <div class="dialog-actions">
+      <button type="button" class="btn-primary" data-close-dialog>Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Confirmación ===== -->
+<div class="dialog" id="confirmDialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+  <div class="dialog-card small">
+    <div class="dialog-head">
+      <div>
+        <h2 id="confirmTitle">¿Crear un planeta nuevo?</h2>
+        <p id="confirmText">Tu mundo actual, con sus especies, naciones e historia, se perderá.</p>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-ghost" id="confirmCancel">Seguir en mi mundo</button>
+      <button type="button" class="btn-danger" id="confirmOk">Sí, crear otro</button>
+    </div>
+  </div>
+</div>
+
+<p class="sr-only" role="status" id="liveStatus"></p>
+</div>
+
+<!-- ===== Codigo del juego, dividido por modulos (assets/) =====
+     Este archivo solo lleva la estructura HTML. Los estilos viven en
+     assets/css/game.css y la logica en scripts clasicos que se cargan en
+     orden numerico y comparten ambito global:
+       mv-00 pantalla de carga · mv-01 nucleo/estado/calidad
+       mv-02 guia/Nara/progresion · mv-03 modos/lore/cinematicas
+       mv-04 audio/generacion del planeta · mv-05 simulacion
+       mv-06 poderes/escena 3D · mv-07 ciudades procedurales y LOD
+       mv-08 transporte/vida 3D · mv-09 entrada/bucle/interfaz
+       mv-10 sistema solar/guardado · mv-11 inicio
+       mv-12 micro-interacciones (sin descarga de codigo: el
+       fuente no se entrega desde el juego, decision del dueno)
+       mv-14 vida individual/familias/historia
+       mv-15 benchmark de rendimiento
+       mv-16 estaciones/naves mineras · mv-17 sabiduria
+       mv-18 UX calma/economia/tienda (estilos: assets/css/game-ux.css)
+       mv-19 Senda de la Vida: evolucion y civilizacion
+       mv-20 edades de la civilizacion + modelos CC0 por edad
+       mv-21 megaproyectos orbitales + ciudades armadas/defensa
+       mv-22 rios con nombre, biomas completos y fauna pixel
+       mv-23 personas y criaturas pixel por oficio
+       mv-24 oraciones: ciudadanos buenos piden algo exacto y tu decides
+       mv-25 la fe se gana con esfuerzo: bueno o malo, pero comprometido
+       mv-26 invasiones: invocar en Creativo, azar 30/45% y el Destructor
+       mv-27 naves invasoras detalladas: laser, abducciones, prisiones
+       mv-28 portal cinematografico del Destructor y su enjambre
+       mv-29 destruccion real: batalla de 5 min, rayo principal,
+       crateres reales en el terreno
+       mv-30 colonia del Destructor: sin civilizacion te coloniza;
+       despues luchas contra ellos o haces las paces. La guerra
+       queda en espera: solo atacan si una ciudad tuya se acerca
+       a su radio de encuentro, nunca a su propia colonia
+       mv-31 universo privado conectable y tiempo acelerado
+       configurable: ritmo que avanza tu mundo al volver
+       mv-32 interfaz escalable: divulgacion progresiva, lo
+       secundario plegado a un toque (data-fold / MVFold)
+       mv-33 patrulla aliada: hechas las paces, las naves que
+       quedan patrullan y escanean todo el planeta, detectan
+       hostiles y cada ciudad decide sola si se les une
+       mv-34 bases militares y arsenal: base con aviones de
+       guerra, lanzamisiles y poderio nuclear de disuasion;
+       en batalla despegan, disparan salvas y dan batalla.
+       Rotulos de ciudad (mv-07): bandera sobre el nombre,
+       nivel de civilizacion y poblacion sutiles
+       mv-35 multi-idioma es/en/pt/ru: diccionario + patrones,
+       selector en Opciones, deteccion del navegador; se carga
+       primero para traducir tambien lo que nace despues
+     Mapa completo y reglas de edicion: README-arquitectura.md (raiz, no servido) -->
+<script src="assets/js/interfaz/mv-35-idiomas.js"></script>
+<script src="assets/js/nucleo/mv-01-nucleo.js"></script>
+<script src="assets/js/interfaz/mv-02-guia.js"></script>
+<script src="assets/js/interfaz/mv-03-modos-lore.js"></script>
+<script src="assets/js/mundo/mv-04-audio-planeta.js"></script>
+<script src="assets/js/mundo/mv-05-simulacion.js"></script>
+<script src="assets/js/render/mv-06-poderes-render.js"></script>
+<script src="assets/js/render/mv-07-ciudades-lod.js"></script>
+<script src="assets/js/render/mv-08-transporte-vida3d.js"></script>
+<script src="assets/js/interfaz/mv-09-entrada-ui.js"></script>
+<script src="assets/js/espacio/mv-10-sistema-solar.js"></script>
+<script src="assets/js/arranque/mv-11-inicio.js"></script>
+<script src="assets/js/arranque/mv-12-microinteracciones.js"></script>
+<script src="assets/js/mundo/mv-14-vida-individual.js"></script>
+<script src="assets/js/interfaz/mv-15-benchmark.js"></script>
+<script src="assets/js/render/mv-16-estaciones-mineras.js"></script>
+<script src="assets/js/civilizacion/mv-17-sabiduria.js"></script>
+<script src="assets/js/interfaz/mv-18-ux-economia.js"></script>
+<script src="assets/js/civilizacion/mv-19-senda-vida.js"></script>
+<script src="assets/js/render/mv-20-edades.js"></script>
+<script src="assets/js/civilizacion/mv-21-megaproyectos-defensa.js"></script>
+<script src="assets/js/mundo/mv-22-rios-biomas-fauna.js"></script>
+<script src="assets/js/mundo/mv-23-personas-pixel.js"></script>
+<script src="assets/js/civilizacion/mv-24-oraciones.js"></script>
+<script src="assets/js/civilizacion/mv-25-fe-esfuerzo.js"></script>
+<script src="assets/js/espacio/mv-26-invasiones.js"></script>
+<script src="assets/js/espacio/mv-27-naves-invasion.js"></script>
+<script src="assets/js/espacio/mv-28-portal-destructor.js"></script>
+<script src="assets/js/espacio/mv-29-destruccion-invasion.js"></script>
+<script src="assets/js/espacio/mv-30-colonia-destructor.js"></script>
+<script src="assets/js/espacio/mv-31-universo.js"></script>
+<script src="assets/js/interfaz/mv-32-interfaz-escalable.js"></script>
+<script src="assets/js/espacio/mv-33-patrulla-aliada.js"></script>
+<script src="assets/js/civilizacion/mv-34-bases-militares.js"></script>
+<!-- mv-36 cuenta y progreso en la nube (Supabase Auth + base de
+     datos): crear cuenta con correo y usuario, autoguardado al
+     jugar y al salir. Sin configurar MV_SUPABASE_CONFIG el
+     juego sigue como invitado y la cuenta lo dice sin fingir.
+     Despliegue GitHub privado -> Vercel -> Supabase: plantillas
+     y pasos en assets/despliegue/README-despliegue.md. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="assets/js/interfaz/mv-36-cuenta-nube.js"></script>
+</body>
+</html>
