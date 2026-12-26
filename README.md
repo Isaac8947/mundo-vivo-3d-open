@@ -12,7 +12,8 @@
 
 **[▶ Jugar ahora](https://mundo-vivo-3d.vercel.app)** ·
 **[🎮 Jugar en patch.gg](https://patch.gg/games/imlgames/mundo-vivo-3d-open)** ·
-**[📖 Licencia](#licencia)**
+**[📖 Licencia](#licencia)** ·
+**[🙏 Créditos](CREDITOS.md)**
 
 ![Licencia](https://img.shields.io/badge/licencia-CC%20BY--NC--SA%204.0-blue)
 ![Plataforma](https://img.shields.io/badge/plataforma-navegador%20%2F%20m%C3%B3vil-green)
@@ -82,9 +83,29 @@ Estructura principal:
 ¡Las mejoras de la comunidad son bienvenidas! Este repositorio existe para que el juego crezca con ayuda de todos.
 
 - 🐛 **Reporta errores** o propón ideas abriendo un *issue* con capturas y pasos para reproducirlo.
-- 🔀 **Envía pull requests** con mejoras de rendimiento, UX móvil, balance, traducción, arte o sistemas nuevos.
+- 🔀 **Envía pull requests** con mejoras de rendimiento, UX móvil, balance, traducción, arte o sistemas nuevos. En el mismo pull request, agrega tu crédito individual en [`CREDITOS.md`](CREDITOS.md): quién eres, qué hiciste y la fecha.
 - 🎨 **Haz tu remix**: crea tu propia versión a partir de esta base, respetando la licencia de abajo.
 - 📚 Antes de proponer cambios grandes, revisa `docs/` para no romper el canon del juego (un solo planeta hogar, El Primero inmortal, eras sin saltos, modos aislados).
+
+## 🙏 Créditos y colaboradores
+
+**Mundo Vivo 3D** es una creación original de **IML GAMES**. Cada persona que ayuda a mejorar el juego tiene su crédito individual por lo que hizo.
+
+### Creador original
+
+| Nombre / usuario | Qué hizo | Fecha |
+|---|---|---|
+| **IML GAMES** | Creador original de Mundo Vivo 3D: idea, diseño, canon, dirección y desarrollo del juego | 2026 |
+
+### Colaboradores
+
+| Nombre / usuario | Qué hizo | Fecha |
+|---|---|---|
+| _Tu nombre o usuario aquí_ | _Describe tu aporte en una línea: qué cambiaste o agregaste_ | _AAAA-MM-DD_ |
+
+**¿Colaboraste?** Agrega tu fila en la tabla de colaboradores de [`CREDITOS.md`](CREDITOS.md) en el mismo pull request de tu mejora: tu nombre o usuario, qué hiciste y la fecha. Así tu crédito queda registrado de forma individual.
+
+> 🏷️ Colaborar o hacer un remix no convierte a nadie en creador original del juego: **IML GAMES es el creador original** y nadie puede atribuirse su creación. No borres ni modifiques los créditos de otras personas.
 
 ## Licencia
 
